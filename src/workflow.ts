@@ -21,6 +21,7 @@ export type Run = {
   events: string[];
   example?: boolean;
   workspaceId?: string;
+  layout?: import('./state.ts').Widget[];
 };
 export const labels: Record<StepKind, string> = {
   report: 'Tagesbericht aus Git',

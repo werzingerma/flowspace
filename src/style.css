@@ -929,3 +929,24 @@ header {
 .stepLabel input + input {
   margin-top: 7px;
 }
+
+.run-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.run-controls select {
+  max-width: 180px;
+  margin: 0;
+  font-size: 12px;
+}
+.split .title {
+  flex-wrap: wrap;
+}
+.widget.edit header {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.widget.edit .icon {
+  padding: 4px;
+}

@@ -138,6 +138,15 @@ function validRun(run: Run) {
       ))
   )
     return false;
+  if (
+    run.layout !== undefined &&
+    (!uniqueStrings(run.layout) ||
+      !run.layout.includes('notes') ||
+      !run.layout.includes('activity') ||
+      !run.layout.every((w) => widgets.includes(w)) ||
+      (run.paths.length > 0 && !run.layout.includes('repos')))
+  )
+    return false;
   if (run.workspaceId !== undefined && typeof run.workspaceId !== 'string') return false;
   if (run.editor !== 'code' && run.editor !== 'idea') return false;
   if (run.example !== undefined && typeof run.example !== 'boolean') return false;
