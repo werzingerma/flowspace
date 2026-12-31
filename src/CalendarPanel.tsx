@@ -34,7 +34,18 @@ export function CalendarPanel(props: PanelProps) {
     invalid = '';
   try {
     const { from, to } = schedule(event);
-    time = dateFormat.formatRange(from, to);
+    // Some WebViews drop the offset from a compact range. Make repeated
+    // hours and appointments spanning a clock change unambiguous.
+    const offset = dateFormat
+      .formatToParts(from)
+      .find((part) => part.type === 'timeZoneName')?.value;
+    const range = dateFormat.formatRange(from, to);
+    time =
+      from.getTimezoneOffset() !== to.getTimezoneOffset()
+        ? dateFormat.format(from) + ' → ' + dateFormat.format(to)
+        : offset && !range.includes(offset)
+          ? range + ' · ' + offset
+          : range;
   } catch (e) {
     invalid = (e as Error).message;
   }
