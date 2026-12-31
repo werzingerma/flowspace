@@ -188,7 +188,7 @@ export default function App() {
         <footer>
           <HardDrive />
           <div>
-            Lokale Sitzung<small>{desktop ? 'Desktop' : 'Browser-Vorschau'} · v0.4</small>
+            Lokale Sitzung<small>{desktop ? 'Desktop' : 'Browser-Vorschau'} · v0.5</small>
           </div>
         </footer>
       </nav>
@@ -263,8 +263,9 @@ export default function App() {
             </label>
             <h2>Lokale Daten</h2>
             <p>
-              Flowspace speichert Workspaces, Aktionen, Web-Adressen, Notizen und Workflow-Verläufe
-              unverschlüsselt in diesem Profil. Trage keine Passwörter oder Zugriffsschlüssel ein.
+              Flowspace speichert Workspaces, Aktionen, Web-Adressen, Notizen, Schrittergebnisse und
+              Workflow-Verläufe unverschlüsselt in diesem Profil. Trage keine Passwörter oder
+              Zugriffsschlüssel ein.
             </p>
             <p className="intro">
               {desktop
