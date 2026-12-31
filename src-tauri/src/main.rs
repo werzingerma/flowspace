@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod activity;
+mod links;
 mod repository;
 #[cfg(all(test, windows, feature = "custom-protocol"))]
 mod windows_smoke;
@@ -163,6 +164,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
         .plugin(tauri_plugin_dialog::init())
         .manage(Trusted::default())
         .invoke_handler(tauri::generate_handler![
+            links::open_link,
             pick_repo,
             inspect,
             observe,
