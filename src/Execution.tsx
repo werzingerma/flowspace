@@ -10,7 +10,8 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import { symbols } from './symbols.ts';
-import { executeStep, renderNotes } from './execute.ts';
+import { inputText, sourceName } from './bindings.ts';
+import { executeStep, formatPreview } from './execute.ts';
 import { complete, shortName, type Run, type Step } from './workflow.ts';
 import { desktop, type Plan } from './adapters.ts';
 import { branchConflict, checkState, type Readings } from './repositories.ts';
@@ -152,9 +153,17 @@ export function Execution({
             <small className="eyebrow">Aktueller Schritt</small>
             <h3>{current.label}</h3>
             <p>{actionDescription(current.kind, desktop)}</p>
+            {actions[current.kind].textInput && (
+              <small className="source-caption">Textquelle · {sourceName(steps, current)}</small>
+            )}
+            {(current.kind === 'export' || current.kind === 'copy') && (
+              <pre className="action-preview" aria-label="Verwendeter Text">
+                {inputText(run) || 'Noch kein Text'}
+              </pre>
+            )}
             {current.kind === 'format' && (
               <pre className="action-preview" aria-label="Vorschau der Notizen">
-                {renderNotes(current.pattern!, run)}
+                {formatPreview(run)}
               </pre>
             )}
             {current.kind === 'export' && <code>{current.filename}</code>}

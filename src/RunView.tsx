@@ -12,6 +12,7 @@ import Timebook from './Timebook.tsx';
 import WidgetGrid from './WidgetGrid.tsx';
 import { Repositories, useRepositories } from './Repositories.tsx';
 import { resumeHint } from './repositories.ts';
+import { outputPatch } from './bindings.ts';
 import { complete, type Run } from './workflow.ts';
 import type { Widget, Data } from './state.ts';
 import { Execution, CopyButton } from './Execution.tsx';
@@ -159,12 +160,33 @@ export default function RunView({
             accept={(text) => {
               const next = complete(run, 'Tagesentwürfe übernommen');
               update({
+                ...outputPatch(run, text),
                 cursor: next.cursor,
                 events: next.events,
                 notes: [run.notes, text].filter(Boolean).join('\n\n'),
               });
             }}
           />
+        )}
+        {run.outputs && Object.keys(run.outputs).length > 0 && (
+          <details className="run-results panel">
+            <summary>Schrittergebnisse · {Object.keys(run.outputs).length}</summary>
+            {run.workflow.steps.map(({ id, label }, i) => {
+              if (!id || !Object.hasOwn(run.outputs!, id)) return null;
+              const value = run.outputs![id];
+              return (
+                <div key={id}>
+                  <div className="between">
+                    <strong>
+                      {i + 1} · {label}
+                    </strong>
+                    <CopyButton text={value} />
+                  </div>
+                  <pre className="action-preview">{value}</pre>
+                </div>
+              );
+            })}
+          </details>
         )}
         <div className="between sub">
           <strong>

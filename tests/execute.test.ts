@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { executeStep } from '../src/execute.ts';
+import { executeStep, formatPreview } from '../src/execute.ts';
 import { createStep, type Step } from '../src/actions.ts';
 import { complete, parseTicket, startPersonal, startRun, templates } from '../src/workflow.ts';
 
@@ -135,4 +135,61 @@ test('export uses the current notes, stays pending on cancel or error and report
   assert.equal(denied.changes.cursor, undefined);
   assert.equal(run.cursor, 0);
   assert.equal(run.events.length, 1);
+});
+
+test('outputs survive edits and feed distinct consumers exactly as previewed', async () => {
+  const plan = {
+    id: 'p',
+    name: 'Plan',
+    steps: [
+      { ...createStep('write'), id: 'raw' },
+      { ...createStep('format'), source: 'raw', id: 'ready', pattern: '{{titel}} · {{text}}' },
+      { ...createStep('export'), source: 'raw' },
+      { ...createStep('copy'), source: 'ready' },
+    ],
+  };
+  let run = startPersonal(plan, 'Team', 'Text {{titel}}');
+  const recorded = await executeStep(run);
+  assert.equal(recorded.status, 'done');
+  run = { ...run, ...recorded.changes, notes: 'later' };
+  assert.equal(formatPreview(run), 'Team · Text {{titel}}');
+  const result = await executeStep(run);
+  assert.equal(result.status, 'done');
+  assert.equal(result.changes.notes, formatPreview(run));
+  run = { ...run, ...result.changes, notes: 'later again' };
+  const sent: string[] = [];
+  const file = await executeStep(
+    run,
+    {},
+    {
+      exportNotes: async (_, text) => {
+        sent.push(text);
+        return 'saved';
+      },
+    },
+  );
+  assert.equal(file.status, 'done');
+  const clip = await executeStep(
+    { ...run, ...file.changes },
+    {},
+    {
+      copy: async (text) => {
+        sent.push(text);
+      },
+    },
+  );
+  assert.equal(clip.status, 'done');
+  assert.deepEqual(sent, ['Text {{titel}}', 'Team · Text {{titel}}']);
+  const missing = await executeStep(
+    { ...run, outputs: {} },
+    {},
+    {
+      exportNotes: async () => {
+        sent.push('wrong');
+        return 'saved';
+      },
+    },
+  );
+  assert.equal(missing.status, 'failed');
+  assert.equal(sent.length, 2);
 });

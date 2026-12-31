@@ -966,6 +966,27 @@ header {
 .stepLabel .action-field input {
   margin-top: 4px;
 }
+.run-results {
+  margin-top: 16px;
+  padding: 14px 18px;
+  font-size: 13px;
+}
+.run-results summary {
+  cursor: pointer;
+  color: var(--violet);
+  font-weight: 550;
+}
+.run-results > div {
+  margin-top: 14px;
+}
+.run-results strong,
+.source-caption {
+  overflow-wrap: anywhere;
+}
+.execution .source-caption {
+  margin-top: 12px;
+  color: var(--green);
+}
 .action-preview {
   background: #101118;
   padding: 12px;

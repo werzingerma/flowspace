@@ -1,3 +1,4 @@
+import { inputText, outputPatch } from './bindings.ts';
 import { validStep } from './actions.ts';
 import { exportNotes, inspect, perform, observe, checkDiffs, type Plan } from './adapters.ts';
 import { openLink } from './links.ts';
@@ -22,10 +23,16 @@ export type ActionResult =
 
 export function renderNotes(pattern: string, { title, notes }: Pick<Run, 'title' | 'notes'>) {
   // A single literal pass keeps pasted tokens and replacement characters intact.
-  const text = pattern.replace(/{{(titel|notizen)}}/g, (_, key) =>
+  const text = pattern.replace(/{{(titel|notizen|text)}}/g, (_, key) =>
     key === 'titel' ? title : notes,
   );
-  return pattern.includes('{{notizen}}') ? text : [notes, text].filter(Boolean).join('\n\n');
+  return /{{(notizen|text)}}/.test(pattern) ? text : [notes, text].filter(Boolean).join('\n\n');
+}
+
+export function formatPreview(run: Run) {
+  const step = run.workflow.steps[run.cursor];
+  if (!validStep(step) || step.kind !== 'format') throw Error('Textvorlage fehlt.');
+  return renderNotes(step.pattern, { title: run.title, notes: inputText(run) });
 }
 
 function requireNotes(notes: string) {
@@ -44,7 +51,10 @@ export async function executeStep(
   const step = run.workflow.steps[run.cursor];
   const checking = recheck || step?.kind === 'check';
   const feedback: string[] = [];
-  function done(message: string, changes: Pick<Partial<Run>, 'notes'> = {}): ActionResult {
+  function done(
+    message: string,
+    changes: Pick<Partial<Run>, 'notes' | 'outputs'> = {},
+  ): ActionResult {
     const { cursor, events } = complete(run, message);
     return { status: 'done', changes: { cursor, events, ...changes } };
   }
@@ -59,20 +69,20 @@ export async function executeStep(
           return done(step.label + ' · Link aufgerufen');
         case 'write':
           requireNotes(run.notes);
-          return done(step.label + ' · Notizen übernommen');
+          return done(step.label + ' · Notizen übernommen', outputPatch(run, run.notes));
         case 'format': {
-          const notes = renderNotes(step.pattern, run);
-          return done(step.label + ' · Vorlage übernommen', { notes: requireNotes(notes) });
+          const notes = requireNotes(formatPreview(run));
+          return done(step.label + ' · Vorlage übernommen', { notes, ...outputPatch(run, notes) });
         }
         case 'export': {
-          const status = await ports.exportNotes(step.filename, requireNotes(run.notes));
+          const status = await ports.exportNotes(step.filename, requireNotes(inputText(run)));
           if (status === 'cancelled') return { status };
           return done(
             step.label + (status === 'saved' ? ' · Datei gespeichert' : ' · Download angefordert'),
           );
         }
         case 'copy':
-          await ports.copy(requireNotes(run.notes));
+          await ports.copy(requireNotes(inputText(run)));
           return done(step.label + ' · Kopiert');
         case 'manual':
           return done(step.label + ' · Manuell bestätigt');
@@ -83,7 +93,13 @@ export async function executeStep(
             if (checkState(run, live) !== 'current')
               throw Error('Git-Stand geändert oder nicht verfügbar. Diffs erneut prüfen.');
           }
-          return done(step.label);
+          if (
+            !run.message.trim() &&
+            step.id &&
+            run.workflow.steps.some((s) => s.source === step.id)
+          )
+            throw Error('Bitte den Commit-Vorschlag für die nächsten Schritte ausfüllen.');
+          return done(step.label, outputPatch(run, run.message));
         case 'report':
           throw Error('Bitte zuerst die Tagesentwürfe übernehmen.');
         case 'prepare':

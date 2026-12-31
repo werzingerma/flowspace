@@ -56,11 +56,11 @@ export const fields = {
     label: 'Textvorlage',
     placeholder: 'Agenda für {{titel}}',
     initial: '# {{titel}}\n\n{{notizen}}',
-    error: 'Gib Text ein. Erlaubt sind {{titel}} und einmal {{notizen}}.',
-    hint: 'Nutze {{titel}} und {{notizen}}. Ohne {{notizen}} wird der Text angehängt.',
+    error: 'Gib Text ein. Nutze {{titel}} und höchstens einmal {{text}} oder {{notizen}}.',
+    hint: '{{titel}} steht für den Titel, {{text}} oder {{notizen}} für die Textquelle. Ohne Platzhalter für die Quelle wird die Vorlage angehängt.',
     valid: (text: string) =>
       !!text.trim() &&
-      !/\{\{|\}\}/.test(text.replaceAll('{{titel}}', '').replace('{{notizen}}', '')),
+      !/\{\{|\}\}/.test(text.replaceAll('{{titel}}', '').replace(/{{(notizen|text)}}/, '')),
   },
   filename: {
     label: 'Dateiname',
