@@ -1,4 +1,4 @@
-# Product requirements · developer preview 0.3
+# Product requirements · developer preview 0.4
 
 ## Problem
 
@@ -16,7 +16,10 @@ work and resume with the right context.
    copy the resulting text to the clipboard. Each external action needs a click.
 4. Switch to another workspace and return. Verify that each workspace has its own
    layout and memo. Check that the run preserved its notes and current step.
-5. For development, opt into Git actions and optionally use an issue key or URL.
+5. Find an app and save a reusable action. Use it in two workflows and pin it in one
+   workspace. Edit the action and compare a new run from its pin with an older workflow.
+6. Apply a text template, review the result and save the notes as Markdown.
+7. For development, opt into Git actions and optionally use an issue key or URL.
 
 ## Release criteria
 
@@ -38,6 +41,11 @@ work and resume with the right context.
 | FS-14 | Run a personal workflow | A calendar URL in notes and a free title open without issue parsing, Git widgets or placeholder task IDs. |
 | FS-15 | Use existing apps | A saved HTTPS link can become a step. Only a user action opens it externally. A clipboard step copies the current notes. |
 | FS-16 | Reuse reports | Accept reviewed daily drafts into notes, resume after a restart and continue without running the report again. |
+| FS-17 | Understand actions | Search for an app or action. Inspect its inputs, result, external access and browser simulation status before using it. |
+| FS-18 | Reuse configured actions | Save a configured step in the builder or catalog. Duplicate, edit, insert and delete it without changing existing workflows or runs. |
+| FS-19 | Launch from a workspace | A pinned action opens with the correct workspace after restart. Pins reflect later edits and disappear on deletion. |
+| FS-20 | Format notes | Preview title and note substitutions literally. An omitted notes token preserves previous text. Only confirmation applies the preview. |
+| FS-21 | Export notes | A desktop user chooses a new text or Markdown file. Errors and cancellation keep the step open. The browser reports a download request. |
 
 ## Guardrails and later releases
 

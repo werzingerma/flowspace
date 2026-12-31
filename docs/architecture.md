@@ -7,7 +7,10 @@ design and testing with a simulated adapter. The two share a workflow model.
 flowchart TD
   subgraph Device["User's machine"]
     WS["Workspace and widgets"] <--> Run["Run snapshot and step cursor"]
-    Editor["Template editor"] -->|copy on start| Run
+    Catalog["App and action registry"] --> Saved["Saved actions"]
+    Saved -->|copy on insert| Editor["Template editor"]
+    Saved -->|pin by ID| WS
+    Editor -->|copy on start| Run
     Run <--> Store["Versioned local storage"]
     WS --> Links["App shortcuts and workspace memo"]
     Run -->|developer workflows| Ticket["Ticket parser"]
@@ -19,6 +22,7 @@ flowchart TD
     Port --> Native["Tauri commands"]
     Native --> Git["Git in selected clones"]
     Native --> IDE["Editor process"]
+    Native --> File["New text file chosen in save dialog"]
   end
   Ticket -->|optional public lookup| GH["GitHub Issues API"]
 ```
@@ -28,9 +32,11 @@ flowchart TD
 | Component | Owns | Excludes |
 | --- | --- | --- |
 | Workspace | Per-workspace widget order, app links, pins and memo | Dispatch on render |
+| Action registry | App membership, access, launch context, configuration, input and result descriptions | Loading executable definitions from storage |
+| Saved action | Reusable configuration and a stable ID for workspace pins | Credentials and run state |
 | Template | Ordered list of named steps and instructions | Credentials, executable commands |
 | Run | Snapshot, title, step position, notes, results and optional developer context | Mutating the underlying template |
-| Desktop adapter | Folder selection, Git inspection, branch creation, editor launch | Shell evaluation or server-side jobs |
+| Desktop adapter | Folder selection, Git inspection, branch creation, editor launch, save dialog | Shell evaluation or server-side jobs |
 | Issue lookup | Public GitHub issue title when requested | Browser cookies and credentials |
 
 The interface uses React and TypeScript. Tauri 2 exposes a small command surface
@@ -38,6 +44,25 @@ to the bundled UI. Only trusted, user-selected clones should be registered. Git
 and editors can use local configuration, extensions and filters. Treat a new
 checkout as executable software. Neither imported ticket text nor a workflow
 label chooses an executable. Browser simulation never invokes native actions.
+
+## Apps and actions
+
+The registry in `src/actions.ts` maps each stable step kind to one app. The catalog,
+builder, launch form and run view share these definitions. A configured step is
+plain data. The registry declares its required fields, validates their values and
+distinguishes a personal launch from one needing a task or selected repositories.
+The browser reports which actions it simulates. Access labels describe side effects.
+Tauri commands still enforce native restrictions independently.
+
+Saved actions belong to the local profile. Workspace pins resolve their current
+version by ID. Starting a single action creates a one-step run. Inserting a step in
+a workflow copies the configuration so later edits or deletion cannot change the
+workflow. Launching it creates another snapshot. Removing an action clears its pins.
+
+Notes serve as shared text within one run. A single substitution pass recognizes
+`{{titel}}` and `{{notizen}}` and treats the inserted values as literal text. The preview
+and confirmation use the same renderer. The builder rejects unknown tokens and
+repeated notes tokens. Omitting the notes token appends the new text.
 
 ## Execution
 
@@ -51,6 +76,11 @@ stateDiagram-v2
   Ready --> Completed: last step acknowledged
   Completed --> [*]
 ```
+
+The execution module in `src/execute.ts` dispatches validated steps to local or
+native adapters. It returns a prepared plan, a successful patch, cancellation or
+a failure with partial results. The daily report has its own interactive editor.
+Its final confirmation appends the reviewed drafts and advances the same cursor.
 
 The cursor is the first incomplete step. An attempt operates on a snapshot.
 Advancing is explicit. The UI never retries writes on startup. A multi-repository
@@ -90,23 +120,29 @@ HTTPS links are checked in the UI and again by the desktop command. The UI can
 request the system browser with a URL only. Clipboard writes use an explicit
 user action. Neither workspace navigation nor restoring a session opens a link.
 
+For export the frontend submits the notes and a suggested filename. Rust validates
+the suggestion, prompts for a destination and checks the chosen filename again.
+Only text and Markdown files are accepted. Exclusive creation protects existing
+files, including when a second writer races the dialog. Cancellation leaves the
+cursor and history untouched. The browser requests a Blob download and records
+only that request.
+
 ## Data lifecycle
 
-The 0.3 reader first checks `flowspace.v3`, falling back to `flowspace.v1` only
-when the new key is absent. Migration keeps the original entry unchanged and
-preserves the prior widget order as the default for runs. An invalid snapshot
+The 0.4 reader tries `flowspace.v4`, `flowspace.v3` and `flowspace.v1` in order.
+It skips absent keys only. Migration initializes empty action lists and pins,
+keeps earlier entries intact and preserves the prior widget order. An invalid snapshot
 opens a temporary session with automatic writes disabled.
 
 Keep the initial schema small and versioned in WebView storage. This enables
 resumption without a service. Data is local and unencrypted, including ticket text,
-paths and notes. Do not paste credentials. Browser and desktop storage are separate.
+paths, action settings and notes. Do not paste credentials. Browser and desktop storage are separate.
 Moving to SQLite is justified when history, migrations or parallel writers require
 transactions. Future provider tokens belong in the OS credential store.
 
 ## Evolution
 
-Introduce capability contracts one action at a time. Each will declare typed inputs,
-effects, permissions and failure modes. A template can then bind a generic check
-to a provider. Plugins, unrestricted embedded web content, team sync and model
+Future workflows can extend the registry with typed data bindings and explicit
+approval steps. Plugins, unrestricted embedded web content, team sync and model
 providers require separate trust boundaries. Keep remote content out of the
 privileged window. Export templates without credentials, local paths or run data.

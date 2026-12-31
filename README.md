@@ -4,7 +4,7 @@ Flowspace is a local-first desktop app for building reusable workflows around
 your own apps and systems. Set up a workspace for each area of your work,
 choose the widgets you need and pick up a workflow where you left off.
 
-**Developer preview 0.3.0 · German UI · Tauri 2, React and TypeScript · [MIT](LICENSE)**
+**Developer preview 0.4.0 · German UI · Tauri 2, React and TypeScript · [MIT](LICENSE)**
 
 [Product requirements](docs/PRD.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
@@ -33,8 +33,42 @@ Open <http://127.0.0.1:1420>. Start with a blank workflow or try the following w
    from the notes of each run. Rearrange widgets by dragging or using the arrows in
    **Layout anpassen**. Hiding a widget retains its content.
 
-Web links and clipboard writes are real in the browser preview too. Opening a web app
-uses your browser. Flowspace does not read the page, log in or send messages on your behalf.
+Web links, clipboard writes and file downloads are real in the browser preview too.
+Opening a web app uses your browser. Flowspace does not read the page, log in or send
+messages on your behalf.
+
+## Save a reusable action
+
+1. Open **Apps & Integrationen** and choose **Textvorlage anwenden** under **Notizen**.
+   Review the input, result and access. Name the action **Team update** and enter this text.
+
+   ```text
+   # {{titel}}
+
+   {{notizen}}
+
+   ## Next steps
+   - [ ] Follow up
+   ```
+
+2. Choose **Aktion speichern**. Use **Starten** to run it once, or choose **Im Workflow nutzen**
+   to build a workflow. You can also save a configured step with **Als Aktion speichern**
+   directly in the builder. Your actions appear under **Meine Aktionen** in every workspace.
+3. In a workspace, choose **Widget hinzufügen → Meine Aktionen → Fertig** and then
+   **Aktionen zuordnen**. Pin the action to launch it with this workspace selected.
+4. Try **Vorlagen → Besprechungsprotokoll** for a complete routine. Collect notes, check the
+   preview, accept the formatted text, review it and save a Markdown file.
+
+The two placeholders insert the run title and its current notes once. Without
+`{{notizen}}`, the template is appended to the existing notes. Only **Vorschau übernehmen**
+changes the notes. Subsequent steps can copy or export the result.
+
+The desktop app asks where to create a new UTF-8 `.txt` or `.md` file. Cancel to leave
+the step open. If the file exists, choose another name. The browser requests a download
+and cannot verify where or whether you saved it.
+
+Editing an action updates its workspace shortcuts. Removing it also removes the shortcuts.
+Workflows keep the copy inserted in the builder. Runs keep the copy made at launch.
 
 ## Run the desktop app
 
@@ -55,8 +89,8 @@ on request. Use `code` or `idea` on your PATH (Windows uses `code.cmd` or
 | --- | --- |
 | **Übersicht** | Start with one action, open a workspace or resume an unfinished run. |
 | **Meine Workflows** | Start, edit or duplicate your saved workflows. Existing runs retain their own steps. |
-| **Apps & Integrationen** | Use a saved web link or start building with a local action. |
-| **Vorlagen** | Try meeting notes, a handover, a daily Git report or a development workflow. Choose **Als Kopie anpassen** to edit a preset. |
+| **Apps & Integrationen** | Find actions by app, check their access, save settings, duplicate, edit or run them. |
+| **Vorlagen** | Try meeting preparation, minutes, a handover, a daily Git report or a development workflow. Choose **Als Kopie anpassen** to edit a preset. |
 | **Verlauf** | Filter runs by completion, reopen notes and assign runs to a workspace. |
 | **Einstellungen** | Choose whether to reopen the last workspace or run on startup. |
 
@@ -105,17 +139,17 @@ Recheck any earlier results marked **Stand ungeprüft**.
   and issue number to GitHub on request. Jira links are parsed locally. Private API
   authentication, Grafana, Mend, SonarQube and Postman are future work.
 - **Storage** uses the local WebView or browser profile. Paths, ticket text, progress,
-  notes and templates are unencrypted. Do not paste secrets. Browser and desktop
+  notes, saved actions and templates are unencrypted. Do not paste secrets. Browser and desktop
   profiles are independent. There is no Flowspace backend or telemetry.
 
-## Upgrading from 0.1 or 0.2
+## Upgrading from 0.1, 0.2 or 0.3
 
 On first launch in the same profile the app reads the old snapshot and writes
 the upgraded session under a separate storage key. Your original snapshot remains
 available to the older app. Changes made in the two versions do not sync. Previous
 example runs remain accessible through **Verlauf** and never open automatically.
-Removing a workspace deletes its memo, layout and shortcuts. Saved workflows and
-runs remain available independently.
+Removing a workspace deletes its memo, layout and shortcuts. Saved actions, workflows
+and runs remain available independently.
 
 ## Verification
 

@@ -36,17 +36,21 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml --features custom-proto
 
 This opt-in test uses an isolated, hidden WebView2 profile and two temporary Git
 repositories. It checks a neutral start, creates two workspaces and saves a personal
-workflow without Git or ticket widgets. The first process then adopts development
-work, checks diffs and exits. After an
+workflow without Git or ticket widgets. It also saves a note template, pins
+it in one workspace, inserts it into a workflow and changes the saved action.
+The first process then adopts development work, checks diffs and exits. After an
 external branch switch the second process verifies that repository access needs
 fresh approval. The fixture grants access, verifies the warning, restores the
 original branch and repeats the checks. The test also resumes the personal workflow
-and verifies the widget order and memo. Only the fixture changes the checkouts.
+and verifies the widget order, memo, updated action and original step snapshot.
+Only the fixture changes the checkouts.
 
 ## Manual smoke test
 
 | Path | Expected result |
 | --- | --- |
+| Save an action and insert it twice. Change one step and reopen the saved action | Its configuration and the other step remain unchanged. |
+| Run **Besprechungsprotokoll** on desktop and cancel the save dialog | The export remains pending. Retry with a new filename and compare the file with the notes. |
 | Start a task with two demo repos, change the layout and reload during development | Both repos, the current step, notes and widget order survive. |
 | Duplicate a template, change a label and drag it to the first position | The next run uses the new order. Earlier runs are unchanged. |
 | Select two disposable clones, make the second dirty and attempt branch creation | A partial result is visible. No edits are discarded. Retrying after resolving the conflict keeps the first branch. |
