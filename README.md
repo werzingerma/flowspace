@@ -4,7 +4,7 @@ Flowspace is a local-first desktop app for building reusable workflows around
 your own apps and systems. Set up a workspace for each area of your work,
 choose the widgets you need and pick up a workflow where you left off.
 
-**Developer preview 0.4.0 · German UI · Tauri 2, React and TypeScript · [MIT](LICENSE)**
+**Developer preview 0.5.0 · German UI · Tauri 2, React and TypeScript · [MIT](LICENSE)**
 
 [Product requirements](docs/PRD.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
@@ -37,6 +37,35 @@ Web links, clipboard writes and file downloads are real in the browser preview t
 Opening a web app uses your browser. Flowspace does not read the page, log in or send
 messages on your behalf.
 
+## Connect steps and approve a draft
+
+Choose **Workflow erstellen → Beispiel einfügen** to edit the weekly update,
+or start **Vorlagen → Wochenupdate freigeben** to try it immediately.
+
+1. Collect your results in the notes. Accept the formatting preview and inspect
+   the exact text that the next step will receive.
+2. Choose **Überarbeiten** to edit a separate draft. Close the app and reopen it
+   through **Verlauf → Freigaben**. Choose **Erneut vorlegen** to review the draft.
+3. Choose **Freigeben** to keep this version. The export preview now uses the
+   approved text even if you edit your notes. Saving the file requires another click.
+   Expand **Schrittergebnisse** to compare earlier versions.
+
+In the builder, search for actions and drag them into the sequence or use the
+plus buttons between steps. Steps run from top to bottom. To pass text, click
+a step's square output and then a later step's round input, or drag between
+them. You can also choose **Textquelle** in the step settings. Each input takes
+the current notes, the run title or one earlier result. Several steps can use
+the same result.
+
+Adding a step connects it to the preceding step when possible. Existing inputs
+keep their sources. If you add **Text freigeben** before an existing export,
+choose **Mit Schritt … verbinden** to route the approved version to that export.
+If you move a source below its destination or delete it, undo the edit or choose
+a new source before saving.
+
+Approvals are personal checkpoints in the local profile. Flowspace does not
+send a request to another user.
+
 ## Save a reusable action
 
 1. Open **Apps & Integrationen** and choose **Textvorlage anwenden** under **Notizen**.
@@ -59,9 +88,15 @@ messages on your behalf.
 4. Try **Vorlagen → Besprechungsprotokoll** for a complete routine. Collect notes, check the
    preview, accept the formatted text, review it and save a Markdown file.
 
-The two placeholders insert the run title and its current notes once. Without
-`{{notizen}}`, the template is appended to the existing notes. Only **Vorschau übernehmen**
-changes the notes. Subsequent steps can copy or export the result.
+`{{titel}}` inserts the run title. Use `{{text}}` or its alias `{{notizen}}` once
+to insert the selected input. Without either token, the template is appended to
+that input. Inserted text is always literal.
+
+By default, **Vorschau übernehmen** replaces the notes and saves a step result.
+Enable **Automatisch formatieren** in a workflow to produce only the result and
+keep the notes unchanged. Connect another step to that result to use it.
+Only text formatting can run automatically. Saving a reusable action leaves
+its workflow connections and automation setting behind.
 
 The desktop app asks where to create a new UTF-8 `.txt` or `.md` file. Cancel to leave
 the step open. If the file exists, choose another name. The browser requests a download
@@ -91,7 +126,7 @@ on request. Use `code` or `idea` on your PATH (Windows uses `code.cmd` or
 | **Meine Workflows** | Start, edit or duplicate your saved workflows. Existing runs retain their own steps. |
 | **Apps & Integrationen** | Find actions by app, check their access, save settings, duplicate, edit or run them. |
 | **Vorlagen** | Try meeting preparation, minutes, a handover, a daily Git report or a development workflow. Choose **Als Kopie anpassen** to edit a preset. |
-| **Verlauf** | Filter runs by completion, reopen notes and assign runs to a workspace. |
+| **Verlauf** | Find pending approvals and revisions, filter by completion and assign runs to a workspace. |
 | **Einstellungen** | Choose whether to reopen the last workspace or run on startup. |
 
 For a time report, choose **Vorlagen → Zeiterfassung vorbereiten**. Select repositories
@@ -135,14 +170,15 @@ Recheck any earlier results marked **Stand ungeprüft**.
   author email and the committer timestamp. Narrow the date range if it contains
   more than 1,000 candidate commits per repo. No hours are inferred. Transfer edited
   drafts to the notes before leaving the view.
-- **Connections** are optional. Loading a public issue title sends its owner, repo
+- **Online integrations** are optional. Loading a public issue title sends its owner, repo
   and issue number to GitHub on request. Jira links are parsed locally. Private API
   authentication, Grafana, Mend, SonarQube and Postman are future work.
 - **Storage** uses the local WebView or browser profile. Paths, ticket text, progress,
-  notes, saved actions and templates are unencrypted. Do not paste secrets. Browser and desktop
-  profiles are independent. There is no Flowspace backend or telemetry.
+  notes, step results, revision drafts, saved actions and templates are unencrypted.
+  Do not paste secrets. Browser and desktop profiles are independent. There is no
+  Flowspace backend or telemetry.
 
-## Upgrading from 0.1, 0.2 or 0.3
+## Upgrading from 0.1, 0.2, 0.3 or 0.4
 
 On first launch in the same profile the app reads the old snapshot and writes
 the upgraded session under a separate storage key. Your original snapshot remains

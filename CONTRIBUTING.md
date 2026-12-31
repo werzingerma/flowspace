@@ -38,17 +38,22 @@ This opt-in test uses an isolated, hidden WebView2 profile and two temporary Git
 repositories. It checks a neutral start, creates two workspaces and saves a personal
 workflow without Git or ticket widgets. It also saves a note template, pins
 it in one workspace, inserts it into a workflow and changes the saved action.
-The first process then adopts development work, checks diffs and exits. After an
-external branch switch the second process verifies that repository access needs
+It builds a weekly update, undoes an invalid move, reconnects the approval input,
+enables automatic formatting and pauses during a revision. The first process then
+adopts development work, checks diffs and exits. After an external branch switch
+the second process verifies that repository access needs
 fresh approval. The fixture grants access, verifies the warning, restores the
 original branch and repeats the checks. The test also resumes the personal workflow
 and verifies the widget order, memo, updated action and original step snapshot.
-Only the fixture changes the checkouts.
+It reopens the revision, submits it, approves it and checks the export preview
+after editing the notes. The native save dialog is covered by the manual test
+below. Only the fixture changes the checkouts.
 
 ## Manual smoke test
 
 | Path | Expected result |
 | --- | --- |
+| Insert **Text freigeben** before an existing export and use **Mit Schritt … verbinden** | The export receives the approved revision even after you change the notes. |
 | Save an action and insert it twice. Change one step and reopen the saved action | Its configuration and the other step remain unchanged. |
 | Run **Besprechungsprotokoll** on desktop and cancel the save dialog | The export remains pending. Retry with a new filename and compare the file with the notes. |
 | Start a task with two demo repos, change the layout and reload during development | Both repos, the current step, notes and widget order survive. |

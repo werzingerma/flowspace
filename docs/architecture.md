@@ -8,7 +8,7 @@ flowchart TD
   subgraph Device["User's machine"]
     WS["Workspace and widgets"] <--> Run["Run snapshot and step cursor"]
     Catalog["App and action registry"] --> Saved["Saved actions"]
-    Saved -->|copy on insert| Editor["Template editor"]
+    Saved -->|copy on insert| Editor["Visual workflow builder"]
     Saved -->|pin by ID| WS
     Editor -->|copy on start| Run
     Run <--> Store["Versioned local storage"]
@@ -34,8 +34,8 @@ flowchart TD
 | Workspace | Per-workspace widget order, app links, pins and memo | Dispatch on render |
 | Action registry | App membership, access, launch context, configuration, input and result descriptions | Loading executable definitions from storage |
 | Saved action | Reusable configuration and a stable ID for workspace pins | Credentials and run state |
-| Template | Ordered list of named steps and instructions | Credentials, executable commands |
-| Run | Snapshot, title, step position, notes, results and optional developer context | Mutating the underlying template |
+| Template | Ordered steps, stable step IDs, text sources and formatting mode | Credentials, executable commands |
+| Run | Snapshot, title, step position, notes, results, revision draft and optional developer context | Mutating the underlying template |
 | Desktop adapter | Folder selection, Git inspection, branch creation, editor launch, save dialog | Shell evaluation or server-side jobs |
 | Issue lookup | Public GitHub issue title when requested | Browser cookies and credentials |
 
@@ -59,10 +59,24 @@ version by ID. Starting a single action creates a one-step run. Inserting a step
 a workflow copies the configuration so later edits or deletion cannot change the
 workflow. Launching it creates another snapshot. Removing an action clears its pins.
 
-Notes serve as shared text within one run. A single substitution pass recognizes
-`{{titel}}` and `{{notizen}}` and treats the inserted values as literal text. The preview
-and confirmation use the same renderer. The builder rejects unknown tokens and
-repeated notes tokens. Omitting the notes token appends the new text.
+## Text connections
+
+The sequence determines execution order. Connections only select data. The
+registry declares which actions consume or produce text. A consumer reads
+the editable notes by default, the run title with `source: 'title'`, or a fixed
+result from another step by ID. One output can feed several later steps.
+
+`src/designer.ts` gives each new step a unique ID and links compatible neighbors
+on insertion without changing existing inputs. Moving a step preserves its ID.
+`src/bindings.ts` checks references against the current order. An invalid edit
+remains visible so the user can repair or undo it before saving. Saving a step
+as a reusable action strips its node ID, source and automation setting.
+
+Each run stores its own completed text results in `outputs`, keyed by step ID.
+Missing bound results stop execution. The renderer substitutes `{{titel}}` and
+one optional input token (`{{text}}` or `{{notizen}}`) in a single literal pass.
+Omitting the input token appends the template to the input. The preview and
+confirmation use the same renderer.
 
 ## Execution
 
@@ -83,10 +97,22 @@ a failure with partial results. The daily report has its own interactive editor.
 Its final confirmation appends the reviewed drafts and advances the same cursor.
 
 The cursor is the first incomplete step. An attempt operates on a snapshot.
-Advancing is explicit. The UI never retries writes on startup. A multi-repository
-operation can partially succeed. Reinspect the current branch before retrying,
-leave other branches untouched and never roll back by deleting work. Local checks
-are point-in-time evidence. A subsequent change can invalidate them.
+On launch or after a confirmed step, `advanceLocal` can evaluate consecutive
+formatting steps explicitly marked automatic. It only records results and events.
+It stops at an empty result or any other step. It has no access to adapters.
+Manual formatting also replaces the editable notes when the user confirms.
+
+An approval pauses the cursor. Only `decide` in `src/approval.ts` can finish it.
+A revision copies the input to a separate draft tied to the pending step ID.
+Submitting a revision returns to review. Approval records the displayed text
+as a new result and clears the draft. It never rewrites the original source or
+repeats earlier actions. This decision belongs to the local user.
+
+Restoring a session never triggers automatic formatting or retries writes.
+A multi-repository operation can partially succeed. Reinspect the current branch
+before retrying, leave other branches untouched and never roll back by deleting
+work. Local checks are point-in-time evidence. A subsequent change can invalidate
+them.
 
 ## Resumption and Git checks
 
@@ -120,7 +146,7 @@ HTTPS links are checked in the UI and again by the desktop command. The UI can
 request the system browser with a URL only. Clipboard writes use an explicit
 user action. Neither workspace navigation nor restoring a session opens a link.
 
-For export the frontend submits the notes and a suggested filename. Rust validates
+For export the frontend submits the selected text and a suggested filename. Rust validates
 the suggestion, prompts for a destination and checks the chosen filename again.
 Only text and Markdown files are accepted. Exclusive creation protects existing
 files, including when a second writer races the dialog. Cancellation leaves the
@@ -129,20 +155,23 @@ only that request.
 
 ## Data lifecycle
 
-The 0.4 reader tries `flowspace.v4`, `flowspace.v3` and `flowspace.v1` in order.
-It skips absent keys only. Migration initializes empty action lists and pins,
-keeps earlier entries intact and preserves the prior widget order. An invalid snapshot
-opens a temporary session with automatic writes disabled.
+The 0.5 reader tries `flowspace.v5`, `flowspace.v4`, `flowspace.v3` and `flowspace.v1`
+in order. It skips absent keys only and writes to the v5 key. Migration preserves
+earlier snapshots, pins and widget order. Older runs can resume without IDs or
+reconstructed outputs. New launches assign missing IDs. The reader validates
+references, results and any pending revision against the run snapshot. Invalid
+data opens a temporary session with automatic writes disabled.
 
 Keep the initial schema small and versioned in WebView storage. This enables
 resumption without a service. Data is local and unencrypted, including ticket text,
-paths, action settings and notes. Do not paste credentials. Browser and desktop storage are separate.
+paths, action settings, notes, revisions and results. Do not paste credentials.
+Browser and desktop storage are separate.
 Moving to SQLite is justified when history, migrations or parallel writers require
 transactions. Future provider tokens belong in the OS credential store.
 
 ## Evolution
 
-Future workflows can extend the registry with typed data bindings and explicit
-approval steps. Plugins, unrestricted embedded web content, team sync and model
+Future workflows can extend the text model to structured inputs and results.
+Plugins, unrestricted embedded web content, team sync and model
 providers require separate trust boundaries. Keep remote content out of the
 privileged window. Export templates without credentials, local paths or run data.

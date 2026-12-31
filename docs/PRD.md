@@ -1,4 +1,4 @@
-# Product requirements · developer preview 0.4
+# Product requirements · developer preview 0.5
 
 ## Problem
 
@@ -19,7 +19,9 @@ work and resume with the right context.
 5. Find an app and save a reusable action. Use it in two workflows and pin it in one
    workspace. Edit the action and compare a new run from its pin with an older workflow.
 6. Apply a text template, review the result and save the notes as Markdown.
-7. For development, opt into Git actions and optionally use an issue key or URL.
+7. Connect a draft to an approval and the approved result to an export. Pause during
+   a revision. Resume it, approve the new text and verify the export preview.
+8. For development, opt into Git actions and optionally use an issue key or URL.
 
 ## Release criteria
 
@@ -46,10 +48,15 @@ work and resume with the right context.
 | FS-19 | Launch from a workspace | A pinned action opens with the correct workspace after restart. Pins reflect later edits and disappear on deletion. |
 | FS-20 | Format notes | Preview title and note substitutions literally. An omitted notes token preserves previous text. Only confirmation applies the preview. |
 | FS-21 | Export notes | A desktop user chooses a new text or Markdown file. Errors and cancellation keep the step open. The browser reports a download request. |
+| FS-22 | Connect actions visually | Insert, duplicate and reorder steps. Connect an earlier text result by dragging, clicking or choosing its name. Undo a broken reference. Invalid connections block saving. |
+| FS-23 | Reuse a specific version | Two steps can read the same result. Changing the notes leaves that result and its export preview intact. Missing results never fall back to notes. |
+| FS-24 | Approve the exact text | Reopen a revision after restart, submit it for review and explicitly approve it. A connected export shows that version and waits for confirmation. |
+| FS-25 | Automate local formatting | Opt in per template step. The result is available downstream, the notes stay unchanged and execution pauses for manual work or external access. |
+| FS-26 | Upgrade existing workflows | Resume a 0.4 run at its saved position with the original notes and actions. Leave the old profile snapshot intact. |
 
 ## Guardrails and later releases
 
-- Preview scope is a linear builder with named actions. No imported shell commands,
+- Execution is linear. Each text input has one source. No imported shell commands,
   ticket-driven execution, arbitrary web embeds, automatic commits or unattended pushes.
 - Future integrations should declare which data they read and write, surface
   failures and allow the user to confirm side effects. Keep manual steps usable.
