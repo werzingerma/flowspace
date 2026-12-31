@@ -15,6 +15,9 @@ flowchart TD
     WS --> Links["App shortcuts and workspace memo"]
     Run -->|developer workflows| Ticket["Ticket parser"]
     Run -->|confirmed copy| Clipboard["System clipboard"]
+    Document["Selected text file"] --> Preview["In-memory preview"]
+    Preview -->|accept text| Run
+    Run -->|request draft| Mail["Default mail handler"]
     Links --> Browser["External browser"]
     Native --> Browser
     Run -->|read status or request action| Port["Typed adapter"]
@@ -22,9 +25,11 @@ flowchart TD
     Port --> Native["Tauri commands"]
     Native --> Git["Git in selected clones"]
     Native --> IDE["Editor process"]
-    Native --> File["New text file chosen in save dialog"]
+    Native --> File["New text or calendar file chosen in save dialog"]
   end
   Ticket -->|optional public lookup| GH["GitHub Issues API"]
+  Run -->|explicit request| Release["GitHub Releases API"]
+  Release --> Preview
 ```
 
 ## Boundaries
@@ -37,7 +42,7 @@ flowchart TD
 | Template | Ordered steps, stable step IDs, text sources and formatting mode | Credentials, executable commands |
 | Run | Snapshot, title, step position, notes, results, revision draft and optional developer context | Mutating the underlying template |
 | Desktop adapter | Folder selection, Git inspection, branch creation, editor launch, save dialog | Shell evaluation or server-side jobs |
-| Issue lookup | Public GitHub issue title when requested | Browser cookies and credentials |
+| Public GitHub access | Issue title or latest release on request | Browser cookies and credentials |
 
 The interface uses React and TypeScript. Tauri 2 exposes a small command surface
 to the bundled UI. Only trusted, user-selected clones should be registered. Git
@@ -146,26 +151,51 @@ HTTPS links are checked in the UI and again by the desktop command. The UI can
 request the system browser with a URL only. Clipboard writes use an explicit
 user action. Neither workspace navigation nor restoring a session opens a link.
 
-For export the frontend submits the selected text and a suggested filename. Rust validates
-the suggestion, prompts for a destination and checks the chosen filename again.
-Only text and Markdown files are accepted. Exclusive creation protects existing
-files, including when a second writer races the dialog. Cancellation leaves the
-cursor and history untouched. The browser requests a Blob download and records
-only that request.
+## Sources and handoffs
+
+The action registry selects an interactive panel for steps requiring user input.
+The generic executor cannot bypass a panel. Only explicit confirmation advances
+the cursor. Incomplete mail and calendar fields belong to the current step ID.
+The reader checks their shape on restore. Dispatch validates the final values.
+The draft clears on completion. Updating fields never changes the saved action.
+
+`src/sources.ts` reads one selected or dropped UTF-8 document, or requests
+[the latest public GitHub release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+from a fixed API endpoint. Only an owner and repository name enter the path.
+The request omits credentials and referrers, disallows redirects and times out
+after ten seconds. Both previews display plain text. The 128 KiB limit applies
+to the file before reading or the formatted release text before display.
+Discarding a preview leaves no saved copy. Accepting it stores a run result.
+A saved workflow never stores a local file handle or reads a file on startup.
+
+The mail action prepares a [mailto URI](https://www.rfc-editor.org/rfc/rfc6068.html)
+for one optional recipient with a single-line subject and a plain-text body.
+The desktop receives fields and constructs the URI independently in Rust.
+The browser uses the system handler. A separate confirmation records the user's
+handoff. Flowspace cannot verify delivery. The text can be copied manually
+when a handler is unavailable or the encoded link exceeds 2,000 characters.
+
+`src/calendar.ts` converts a local start and elapsed minutes to UTC. The renderer
+rejects nonexistent local times, escapes text and folds UTF-8 lines according
+to [iCalendar](https://www.rfc-editor.org/rfc/rfc5545.html). The calendar command
+checks for a single event and only accepts a new `.ics` file. The text command
+accepts `.txt` and `.md`. Both check the filename before and after the dialog,
+then create the file exclusively. Cancellation leaves the cursor and history
+untouched. The browser requests a Blob download and records only that request.
 
 ## Data lifecycle
 
-The 0.5 reader tries `flowspace.v5`, `flowspace.v4`, `flowspace.v3` and `flowspace.v1`
-in order. It skips absent keys only and writes to the v5 key. Migration preserves
-earlier snapshots, pins and widget order. Older runs can resume without IDs or
-reconstructed outputs. New launches assign missing IDs. The reader validates
+The 0.6 reader tries `flowspace.v6`, `flowspace.v5`, `flowspace.v4`, `flowspace.v3`
+and `flowspace.v1` in order. It skips absent keys only and writes to the v6 key.
+Migration preserves earlier snapshots, pins and widget order. Older runs can
+resume without IDs or reconstructed outputs. New launches assign missing IDs. The reader validates
 references, results and any pending revision against the run snapshot. Invalid
 data opens a temporary session with automatic writes disabled.
 
 Keep the initial schema small and versioned in WebView storage. This enables
 resumption without a service. Data is local and unencrypted, including ticket text,
-paths, action settings, notes, revisions and results. Do not paste credentials.
-Browser and desktop storage are separate.
+paths, action settings, notes, revisions, accepted text, mail recipients and
+calendar details. Do not paste credentials. Browser and desktop storage are separate.
 Moving to SQLite is justified when history, migrations or parallel writers require
 transactions. Future provider tokens belong in the OS credential store.
 

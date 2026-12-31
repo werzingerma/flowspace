@@ -46,13 +46,18 @@ fresh approval. The fixture grants access, verifies the warning, restores the
 original branch and repeats the checks. The test also resumes the personal workflow
 and verifies the widget order, memo, updated action and original step snapshot.
 It reopens the revision, submits it, approves it and checks the export preview
-after editing the notes. The native save dialog is covered by the manual test
-below. Only the fixture changes the checkouts.
+after editing the notes. It also loads a synthetic Markdown file and checks that
+the approved text, mail recipient and appointment details survive a restart.
+The test uses manual confirmation for mail. It never opens a mail app or save
+dialog. Only the fixture changes the checkouts.
 
 ## Manual smoke test
 
 | Path | Expected result |
 | --- | --- |
+| Drop a small Markdown file into **Briefing per E-Mail** and revise the text | The draft displays the approved version. Open the mail handler with test data, inspect it and discard the draft. |
+| Run **Termin mit Agenda** and cancel the desktop dialog, then try again | The form survives cancellation. Open the new file in a calendar and compare its date, duration, place and description. |
+| Request a release for a public project, then change the project | The previous preview disappears. Only the accepted version is available after restart. |
 | Insert **Text freigeben** before an existing export and use **Mit Schritt … verbinden** | The export receives the approved revision even after you change the notes. |
 | Save an action and insert it twice. Change one step and reopen the saved action | Its configuration and the other step remain unchanged. |
 | Run **Besprechungsprotokoll** on desktop and cancel the save dialog | The export remains pending. Retry with a new filename and compare the file with the notes. |

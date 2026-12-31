@@ -4,7 +4,7 @@ Flowspace is a local-first desktop app for building reusable workflows around
 your own apps and systems. Set up a workspace for each area of your work,
 choose the widgets you need and pick up a workflow where you left off.
 
-**Developer preview 0.5.0 · German UI · Tauri 2, React and TypeScript · [MIT](LICENSE)**
+**Developer preview 0.6.0 · German UI · Tauri 2, React and TypeScript · [MIT](LICENSE)**
 
 [Product requirements](docs/PRD.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
@@ -33,9 +33,43 @@ Open <http://127.0.0.1:1420>. Start with a blank workflow or try the following w
    from the notes of each run. Rearrange widgets by dragging or using the arrows in
    **Layout anpassen**. Hiding a widget retains its content.
 
-Web links, clipboard writes and file downloads are real in the browser preview too.
-Opening a web app uses your browser. Flowspace does not read the page, log in or send
-messages on your behalf.
+Web links, clipboard writes, file operations, mail handoffs and GitHub requests
+are real in the browser preview too. Opening a web app uses your browser.
+Flowspace does not read the page, log in or send messages on your behalf.
+
+## Use your apps in a workflow
+
+Open **Vorlagen** and search for an app or action. Click **Starten** to try a
+workflow or open its name and choose **Als Kopie anpassen** to edit the steps.
+The following templates work without a ticket, a local Git clone or an account.
+
+| Template | How to try it |
+| --- | --- |
+| **Briefing per E-Mail** | Choose or drop a UTF-8 `.txt` or `.md` file up to 128 KiB. Check the preview, choose **Text übernehmen**, review the message and open a draft in your mail app. |
+| **Termin mit Agenda** | Enter agenda items and approve the text. Set a local start time and duration, save the `.ics` file and open it in your calendar. |
+| **Besprechung nachbereiten** | Collect decisions and revise the formatted summary. The mail draft and follow-up event both use the same approved version. |
+| **Release-Notizen aufbereiten** | Enter a public GitHub repository such as `cli/cli` and choose **Release abrufen**. Review the stable release, edit a copy and export the approved text as Markdown. |
+
+Use **Apps & Integrationen** to preset a recipient and subject, a meeting room
+and duration, or a public repository. Save the action once and pin it to a
+workspace. You can override these settings each time you use it.
+
+- **Files and releases** stay in the preview until you accept them. Leaving
+  the view discards an unconfirmed preview. The accepted text becomes a fixed
+  result under **Schrittergebnisse**. Your notes stay separate. To use the result
+  in an existing step, select it under **Textquelle**.
+- **E-Mail vorbereiten** uses the default mail handler. Choose **Mail-App öffnen**
+  and check the draft there before confirming the handoff in Flowspace.
+  A recipient is optional. Leave the subject preset empty to use the run title.
+  If no handler opens or the encoded link exceeds 2,000 characters, copy the text
+  and confirm with **Manuell übernommen**. Sending happens in the mail app.
+- **Termin erstellen** uses your local time zone and a duration of 1–1,440
+  minutes. Check the displayed times before saving. Import the file in your
+  calendar yourself. No invitations are sent. Unfinished mail and calendar
+  fields survive a restart.
+- **GitHub-Release abrufen** sends the repository owner and name to
+  `api.github.com` on request. The action accepts up to 128 KiB of release text.
+  Private repositories, missing releases and request limits leave the step open.
 
 ## Connect steps and approve a draft
 
@@ -125,7 +159,7 @@ on request. Use `code` or `idea` on your PATH (Windows uses `code.cmd` or
 | **Übersicht** | Start with one action, open a workspace or resume an unfinished run. |
 | **Meine Workflows** | Start, edit or duplicate your saved workflows. Existing runs retain their own steps. |
 | **Apps & Integrationen** | Find actions by app, check their access, save settings, duplicate, edit or run them. |
-| **Vorlagen** | Try meeting preparation, minutes, a handover, a daily Git report or a development workflow. Choose **Als Kopie anpassen** to edit a preset. |
+| **Vorlagen** | Search by name, app or action. Choose **Als Kopie anpassen** to edit a preset. |
 | **Verlauf** | Find pending approvals and revisions, filter by completion and assign runs to a workspace. |
 | **Einstellungen** | Choose whether to reopen the last workspace or run on startup. |
 
@@ -174,11 +208,11 @@ Recheck any earlier results marked **Stand ungeprüft**.
   and issue number to GitHub on request. Jira links are parsed locally. Private API
   authentication, Grafana, Mend, SonarQube and Postman are future work.
 - **Storage** uses the local WebView or browser profile. Paths, ticket text, progress,
-  notes, step results, revision drafts, saved actions and templates are unencrypted.
-  Do not paste secrets. Browser and desktop profiles are independent. There is no
-  Flowspace backend or telemetry.
+  notes, step results, draft messages, calendar details, saved actions and templates
+  are unencrypted. Do not paste secrets. Browser and desktop profiles are
+  independent. There is no Flowspace backend or telemetry.
 
-## Upgrading from 0.1, 0.2, 0.3 or 0.4
+## Upgrading from versions 0.1 through 0.5
 
 On first launch in the same profile the app reads the old snapshot and writes
 the upgraded session under a separate storage key. Your original snapshot remains

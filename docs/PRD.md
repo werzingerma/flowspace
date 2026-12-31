@@ -1,4 +1,4 @@
-# Product requirements · developer preview 0.5
+# Product requirements · developer preview 0.6
 
 ## Problem
 
@@ -21,7 +21,9 @@ work and resume with the right context.
 6. Apply a text template, review the result and save the notes as Markdown.
 7. Connect a draft to an approval and the approved result to an export. Pause during
    a revision. Resume it, approve the new text and verify the export preview.
-8. For development, opt into Git actions and optionally use an issue key or URL.
+8. Find the follow-up template by searching for email. Approve a summary, hand it
+   to a mail app and use the same text in a calendar event.
+9. For development, opt into Git actions and optionally use an issue key or URL.
 
 ## Release criteria
 
@@ -53,6 +55,12 @@ work and resume with the right context.
 | FS-24 | Approve the exact text | Reopen a revision after restart, submit it for review and explicitly approve it. A connected export shows that version and waits for confirmation. |
 | FS-25 | Automate local formatting | Opt in per template step. The result is available downstream, the notes stay unchanged and execution pauses for manual work or external access. |
 | FS-26 | Upgrade existing workflows | Resume a 0.4 run at its saved position with the original notes and actions. Leave the old profile snapshot intact. |
+| FS-27 | Reuse a local document | Select or drop one UTF-8 text or Markdown file. Invalid inputs show an error. Accepting a preview stores the result without overwriting the notes. |
+| FS-28 | Draft an email | Preview the linked text and change the subject and optional recipient. The user requests the draft and confirms the handoff separately. Manual copying works for long messages. |
+| FS-29 | Schedule a follow-up | Reopen an unfinished appointment after restart. Save a single calendar event with local time, duration, location and approved text. Cancelling leaves the step open. |
+| FS-30 | Review a public release | Request the latest stable GitHub release for one public repository. Changing the repository clears the preview. Errors allow retry. Old runs retain accepted results offline. |
+| FS-31 | Discover cross-app templates | Search by app, action or name. Open and customize a preset without changing it. The meeting follow-up uses the same approval for mail and calendar. |
+| FS-32 | Preserve 0.5 sessions | Upgrade without losing a pending revision, earlier text results or pinned actions. No external action runs on restore. |
 
 ## Guardrails and later releases
 
