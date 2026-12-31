@@ -1,32 +1,28 @@
-# Product requirements · developer preview 0.2
+# Product requirements · developer preview 0.3
 
 ## Problem
 
-A developer may have to copy a ticket key into two repositories, remember which
-branch goes with which service, switch to an editor for several hours and reconstruct
-the context before review. A background automation can prepare resources. The missing
-piece is a place to **see, change and resume** the work as it happens.
-
-The first audience is an individual developer using existing local clones. A later
-template should also make sense to a non-developer. No team server is required.
+People repeat the same handoffs between their tools. Preparing a meeting might
+involve opening a calendar, drafting an agenda, reviewing it and copying it into
+an invitation. Developers may instead need coordinated Git branches, an editor
+and local checks. Both need a way to organize their apps, pause during real
+work and resume with the right context.
 
 ## Walkthrough
 
-1. Paste a GitHub issue link, a Jira-style key and title, or plain text. Optionally
-   request a public issue title from GitHub. Keep pasted text local by default.
-2. Select trusted clones. A suggested match is editable. Check the planned branch
-   and current base in each repository before explicitly creating a branch.
-3. Open an editor or work independently. Closing Flowspace must preserve the task.
-4. Resume the run, check the selected repositories and review the result of each.
-   Leave a failed check unresolved until it passes or the user changes the plan.
-5. Copy an editable commit suggestion. Review, commit, push and open the PR using
-   existing tools in this preview. A completed run does not attest to a merge.
+1. Start a personal workflow from a blank canvas, an available action or a template.
+2. Name a workspace and choose its widgets. Add a link to a regularly used web app.
+3. Include the app in the workflow. Collect notes, request manual confirmation and
+   copy the resulting text to the clipboard. Each external action needs a click.
+4. Switch to another workspace and return. Verify that each workspace has its own
+   layout and memo. Check that the run preserved its notes and current step.
+5. For development, opt into Git actions and optionally use an issue key or URL.
 
 ## Release criteria
 
 | ID | User outcome | Acceptance test |
 | --- | --- | --- |
-| FS-01 | Get started offline | A first visit offers a clearly marked example. A new task works with plain text and no account. |
+| FS-01 | Get started offline | A first visit starts without an example. A personal workflow needs no ticket, Git clone or account. |
 | FS-02 | Reuse existing tools | A public issue lookup is explicit. Failure preserves manual input. Missing IDE commands surface an actionable error. |
 | FS-03 | Prepare several repositories | A dirty checkout or conflicting branch never gets overwritten. Show partial results and allow a safe retry. |
 | FS-04 | Work at my own pace | A manual step waits across restarts. Multiple runs retain independent notes, step lists and progress. |
@@ -38,26 +34,23 @@ template should also make sense to a non-developer. No team server is required.
 | FS-10 | Return after a hotfix | Switch one clone to a different branch outside Flowspace. Only that clone shows a mismatch. Opening an editor through Flowspace requires the expected branch. |
 | FS-11 | Recognize stale checks | Edit an already modified tracked file after a check. Review requires a fresh pass, including after a restart. |
 | FS-12 | Restore without implicit access | Reload saved notes and steps without running Git on unapproved clones. One inaccessible clone does not hide another clone’s status. |
+| FS-13 | Configure independent workspaces | Create, rename and remove workspaces. Reorder and hide widgets without losing memo text. Removing a workspace preserves workflows and runs. |
+| FS-14 | Run a personal workflow | A calendar URL in notes and a free title open without issue parsing, Git widgets or placeholder task IDs. |
+| FS-15 | Use existing apps | A saved HTTPS link can become a step. Only a user action opens it externally. A clipboard step copies the current notes. |
+| FS-16 | Reuse reports | Accept reviewed daily drafts into notes, resume after a restart and continue without running the report again. |
 
 ## Guardrails and later releases
 
 - Preview scope is a linear builder with named actions. No imported shell commands,
   ticket-driven execution, arbitrary web embeds, automatic commits or unattended pushes.
-- Next, map CI metadata to an allowlist of candidate checks. Show command, prerequisites,
-  environment and scope before opting in. Do not copy secrets. Preserve CI as the
-  authority for protected deployments.
-- Distinguish missing, forbidden, unavailable and pending resources. A missing Grafana
-  mapping may collapse its widget. An inaccessible required quality gate stays unresolved.
-- Explore authenticated Jira/GitHub, Maven, Postman, Mend, SonarQube, Grafana,
-  conditional branches, template sharing and optional local text generation after
-  validating demand. External model use requires a separate data-sharing choice.
+- Future integrations should declare which data they read and write, surface
+  failures and allow the user to confirm side effects. Keep manual steps usable.
+- Validate demand for authenticated integrations and richer data mappings with
+  both office and development workflows before expanding the action catalog.
 
 ## Validation plan
 
-Ask five developers to bring a real task spanning two disposable clones. Observe
-time to first prepared workspace, wrong-repo corrections, failed resumptions and
-whether they return without prompting in week two. Aim for four successful first
-runs within five minutes and zero overwritten changes. Collect feedback directly,
-without background analytics. Compare time spent recording context plus time to
-the first correct action after an interruption with each person's usual process.
-Record missed repos and incorrect branches. All targets are provisional.
+Ask participants to build a repeatable routine with their own tools, switch
+context and return to it later. Observe whether they can find the builder,
+distinguish a link from an integration and resume without losing information.
+For developer workflows, also check wrong-branch warnings using disposable clones.

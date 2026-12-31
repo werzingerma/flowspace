@@ -9,7 +9,11 @@ flowchart TD
     WS["Workspace and widgets"] <--> Run["Run snapshot and step cursor"]
     Editor["Template editor"] -->|copy on start| Run
     Run <--> Store["Versioned local storage"]
-    WS --> Ticket["Ticket parser"]
+    WS --> Links["App shortcuts and workspace memo"]
+    Run -->|developer workflows| Ticket["Ticket parser"]
+    Run -->|confirmed copy| Clipboard["System clipboard"]
+    Links --> Browser["External browser"]
+    Native --> Browser
     Run -->|read status or request action| Port["Typed adapter"]
     Port --> Demo["Browser simulation"]
     Port --> Native["Tauri commands"]
@@ -23,9 +27,9 @@ flowchart TD
 
 | Component | Owns | Excludes |
 | --- | --- | --- |
-| Workspace | Layout, selection and presentation | Dispatch on render |
+| Workspace | Per-workspace widget order, app links, pins and memo | Dispatch on render |
 | Template | Ordered list of named steps and instructions | Credentials, executable commands |
-| Run | Snapshot, ticket, repositories, step position, notes and results | Mutating the underlying template |
+| Run | Snapshot, title, step position, notes, results and optional developer context | Mutating the underlying template |
 | Desktop adapter | Folder selection, Git inspection, branch creation, editor launch | Shell evaluation or server-side jobs |
 | Issue lookup | Public GitHub issue title when requested | Browser cookies and credentials |
 
@@ -73,7 +77,25 @@ can finish. A failed rerun invalidates the previous result. An older session
 without evidence requires a new check. These point-in-time comparisons do not
 lock repositories against concurrent changes.
 
+## Workspace and run boundaries
+
+Each workspace references saved workflow IDs and has its own ordered list of
+visible widgets. A run can optionally reference a workspace. Deleting the workspace
+detaches its runs. Each run snapshots the steps, including any chosen web URLs.
+Editing a shortcut or template never changes an existing snapshot. Only the
+development launch path parses tickets. A daily report prompts for its own
+repositories and date range and appends the selected text to the run on confirmation.
+
+HTTPS links are checked in the UI and again by the desktop command. The UI can
+request the system browser with a URL only. Clipboard writes use an explicit
+user action. Neither workspace navigation nor restoring a session opens a link.
+
 ## Data lifecycle
+
+The 0.3 reader first checks `flowspace.v3`, falling back to `flowspace.v1` only
+when the new key is absent. Migration keeps the original entry unchanged and
+preserves the prior widget order as the default for runs. An invalid snapshot
+opens a temporary session with automatic writes disabled.
 
 Keep the initial schema small and versioned in WebView storage. This enables
 resumption without a service. Data is local and unencrypted, including ticket text,
