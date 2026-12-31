@@ -123,6 +123,38 @@ if (location.hostname === 'tauri.localhost') {
         await click('Workspace erstellen');
         await waitFor('second workspace', () => find('.empty-space'));
         if (find('.memo-field')) throw Error('Workspace data leaked');
+        await click('Workflow erstellen');
+        await click('Beispiel einfügen');
+        await click('Schritt 2 auswählen');
+        await click('Nach oben');
+        await waitFor('blocked forward reference', () => find('.problem') && !button('Speichern'));
+        await click('Rückgängig');
+        await click('Ergebnis von Schritt 1 verbinden');
+        await click('Texteingang von Schritt 3');
+        await waitFor('rewired input', () => find('.source-select select')?.value === 'collect');
+        await click('Ergebnis von Schritt 2 verbinden');
+        await click('Texteingang von Schritt 3');
+        await waitFor('original input', () => find('.source-select select')?.value === 'draft');
+        await click('Schritt 2 auswählen');
+        await waitFor('local formatting mode', () => find('.local-mode input'));
+        find('.local-mode input').click();
+        await click('Speichern');
+        await click('Workflow starten');
+        await waitFor('new run', () => find('dialog textarea'));
+        type('dialog textarea', 'Sehr guter Stand');
+        await click('Workflow starten');
+        await click('Notizen übernehmen');
+        await waitFor(
+          'manual decision',
+          () =>
+            find('.approval pre')?.textContent ===
+            '# Mein Wochenupdate\n\n## Ergebnisse\n\nSehr guter Stand',
+        );
+        if (find('.notes textarea').value !== 'Sehr guter Stand' || button('Als Datei speichern'))
+          throw Error('Automatic formatting affected notes or skipped approval');
+        await click('Überarbeiten');
+        await waitFor('revision input', () => find('.approval textarea'));
+        type('.approval textarea', 'Überarbeitet für Freitag');
         await click('Vorlagen');
         await click('Laufende Git-Arbeit übernehmen');
         await waitFor('form', () => find('.modal textarea'));
@@ -214,6 +246,24 @@ if (location.hostname === 'tauri.localhost') {
             find('.execution').textContent.includes('Manuell bestätigt'),
         );
         if (find('.repos') || find('.ticket')) throw Error('Unexpected development widgets');
+        await click('Verlauf');
+        await click('Freigaben');
+        await click('Mein Wochenupdate');
+        await waitFor(
+          'pending revision',
+          () => find('.approval textarea')?.value === 'Überarbeitet für Freitag',
+        );
+        if (button('Freigeben') || button('Als Datei speichern')) throw Error('Premature approval');
+        await click('Erneut vorlegen');
+        await click('Freigeben');
+        await waitFor('export available', () => button('Als Datei speichern'));
+        type('.notes textarea', 'Nachträgliche Änderung');
+        await waitFor(
+          'stable output',
+          () =>
+            find('.notes textarea')?.value === 'Nachträgliche Änderung' &&
+            find('.execution pre')?.textContent === 'Überarbeitet für Freitag',
+        );
         document.title = 'smoke:ok';
       }
     } catch (error) {
