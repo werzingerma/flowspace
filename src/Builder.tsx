@@ -1,13 +1,24 @@
+import { ActionDialog, type ActionLibrary } from './ActionDialog.tsx';
 import ActionFields from './ActionFields.tsx';
 import { actions, apps, createStep, kinds } from './actions.ts';
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, Save, Trash2, Play } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  BookmarkPlus,
+  Copy,
+  GripVertical,
+  Plus,
+  Save,
+  Trash2,
+  Play,
+} from 'lucide-react';
 import { type WebLink } from './links.ts';
-import { validStep, move, templates, type Template, type StepKind } from './workflow.ts';
+import { validStep, move, templates, type Template, type Step } from './workflow.ts';
 import { symbols } from './symbols.ts';
 
 const blank = (): Template => ({ id: '', name: '', steps: [] });
-type Props = {
+type Props = ActionLibrary & {
   initial?: Template;
   links?: WebLink[];
   scoped?: boolean;
@@ -24,7 +35,9 @@ export default function Builder({
   links = [],
   scoped,
   onDirty,
+  ...library
 }: Props) {
+  const [savingAction, chooseAction] = useState<Step>();
   const [draft, setDraft] = useState(() => initial ?? blank());
   const [drag, setDrag] = useState(-1);
   const [dirty, flag] = useState(false);
@@ -48,20 +61,16 @@ export default function Builder({
     change(draft.id ? custom.map((t) => (t.id === draft.id ? copy : t)) : [...custom, copy], copy);
     replace(copy);
   }
-  function action(kind: StepKind, link?: WebLink) {
-    const Icon = symbols[kind];
-    const label = link?.name ?? actions[kind].label;
+  function action(step: Step, key: string = step.kind) {
+    const Icon = symbols[step.kind];
     return (
       <button
-        key={link ? link.url + ' ' + link.name : kind}
-        onClick={() =>
-          edit({
-            steps: [...draft.steps, link ? { kind, label, url: link.url } : createStep(kind)],
-          })
-        }
+        key={key}
+        title={actions[step.kind].description}
+        onClick={() => edit({ steps: [...draft.steps, { ...step }] })}
       >
         <Icon />
-        {label}
+        {step.label}
         <span className="spacer" />
         <Plus />
       </button>
@@ -69,6 +78,13 @@ export default function Builder({
   }
   return (
     <article className="builder">
+      {savingAction && (
+        <ActionDialog
+          {...library}
+          initial={{ step: savingAction }}
+          close={() => chooseAction(undefined)}
+        />
+      )}
       <div className="between title">
         <div>
           <small className="eyebrow">{builtIn ? 'Vorlage' : 'Meine Workflows'}</small>
@@ -173,6 +189,16 @@ export default function Builder({
                         : (next) => edit({ steps: draft.steps.map((s, k) => (k === i ? next : s)) })
                     }
                   />{' '}
+                  {!builtIn && (
+                    <button
+                      className="icon keep-step"
+                      aria-label={'Schritt ' + (i + 1) + ' als Aktion speichern'}
+                      onClick={() => chooseAction(step)}
+                    >
+                      <BookmarkPlus />
+                      Als Aktion speichern
+                    </button>
+                  )}
                 </div>
                 {!builtIn && (
                   <>
@@ -214,13 +240,24 @@ export default function Builder({
             <p>Wähle „Als Kopie anpassen“, um die Schritte zu bearbeiten und neu anzuordnen.</p>
           ) : (
             <>
-              {kinds.filter((k) => apps[actions[k].app].group === 'personal').map((k) => action(k))}
+              {library.savedActions.length > 0 && (
+                <>
+                  <small className="eyebrow">Meine Aktionen</small>
+                  {library.savedActions.map(({ id, step }) => action(step, id))}
+                  <small className="eyebrow">Weitere Aktionen</small>
+                </>
+              )}
+              {kinds
+                .filter((k) => apps[actions[k].app].group === 'personal')
+                .map((k) => action(createStep(k)))}
               {links.length > 0 && (
                 <>
                   <small className="eyebrow">
                     {scoped ? 'Aus diesem Workspace' : 'Meine Web-Apps'}
                   </small>
-                  {links.map((link) => action('web', link))}
+                  {links.map(({ url, name }) =>
+                    action({ kind: 'web', url, label: name }, url + ' ' + name),
+                  )}
                 </>
               )}
               <details>
@@ -228,7 +265,7 @@ export default function Builder({
                 <div className="dev-actions">
                   {kinds
                     .filter((k) => apps[actions[k].app].group === 'development')
-                    .map((k) => action(k))}
+                    .map((k) => action(createStep(k)))}
                 </div>
               </details>
               <p>

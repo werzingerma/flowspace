@@ -287,6 +287,7 @@ export default function App() {
         )}
         {page === 'Builder' && (
           <Builder
+            {...actionLibrary}
             key={revision}
             initial={draft}
             links={
