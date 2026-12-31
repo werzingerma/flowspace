@@ -45,6 +45,13 @@ if (location.hostname === 'tauri.localhost') {
         await waitFor('neutral start', () => find('.starters'));
         if (/PROJ-142|Ticket|Repositories/.test(document.body.innerText))
           throw Error('Dev content on first launch');
+        await click('Apps & Integrationen');
+        await click('Textvorlage anwenden');
+        await waitFor('action editor', () => find('.action-editor textarea'));
+        type('.action-editor input', 'Tagesagenda');
+        type('.action-editor textarea', 'Agenda für {{titel}}\n{{notizen}}');
+        await click('Aktion speichern');
+        await waitFor('saved action', () => button('Tagesagenda bearbeiten'));
         await click('Workspace erstellen');
         await waitFor('name', () => find('dialog input'));
         type('dialog input', 'Studio');
@@ -53,7 +60,12 @@ if (location.hostname === 'tauri.localhost') {
         await click('Widget hinzufügen');
         await click('Notizblock');
         await click('Laufende Workflows');
+        await click('Meine Aktionen');
         await click('Fertig');
+        await click('Aktionen zuordnen');
+        await click('Tagesagenda');
+        await click('Fertig');
+        await waitFor('workspace action', () => find('.actions .plain'));
         await waitFor('memo', () => find('.memo-field'));
         type('.memo-field', 'Nur für Studio');
         await click('Layout anpassen');
@@ -65,6 +77,7 @@ if (location.hostname === 'tauri.localhost') {
           throw Error('Builder started with Git actions');
         type('[aria-label="Workflow-Name"]', 'Kundentermin');
         await click('Notizen erfassen');
+        await click('Tagesagenda');
         await click('Manueller Schritt');
         await click('Speichern');
         await click('Workflow starten');
@@ -84,6 +97,19 @@ if (location.hostname === 'tauri.localhost') {
         )
           throw Error('Dev widgets appeared in a personal run');
         await click('Notizen übernehmen');
+        await waitFor(
+          'template preview',
+          () =>
+            find('.action-preview')?.textContent ===
+            'Agenda für Kundentermin\nhttps://calendar.example.org/event',
+        );
+        if (find('.notes textarea').value !== 'https://calendar.example.org/event')
+          throw Error('Preview changed notes');
+        await click('Apps & Integrationen');
+        await click('Tagesagenda bearbeiten');
+        await waitFor('edit action', () => find('.action-editor textarea'));
+        type('.action-editor textarea', 'Neu für {{titel}}\n{{notizen}}');
+        await click('Änderungen speichern');
         await click('Studio');
         await waitFor(
           'pinned & in progress',
@@ -150,8 +176,36 @@ if (location.hostname === 'tauri.localhost') {
             find('.memo-field')?.value === 'Nur für Studio' &&
             find('.grid > section:first-child.running'),
         );
+        await click('Tagesagenda');
+        await waitFor('single action', () => find('dialog textarea'));
+        if (find('dialog select').selectedOptions[0].textContent !== 'Studio')
+          throw Error('Action lost workspace');
+        type('dialog textarea', 'Test');
+        await click('Workflow starten');
+        await waitFor(
+          'updated action',
+          () => find('.action-preview')?.textContent === 'Neu für Tagesagenda\nTest',
+        );
+        await click('Vorschau übernehmen');
+        await waitFor(
+          'saved notes',
+          () => find('.notes textarea')?.value === 'Neu für Tagesagenda\nTest',
+        );
+        await click('Studio');
         await click('Kundentermin');
+        await waitFor(
+          'saved step snapshot',
+          () =>
+            find('.action-preview')?.textContent ===
+            'Agenda für Kundentermin\nhttps://calendar.example.org/event',
+        );
+        await click('Vorschau übernehmen');
         await waitFor('personal progress restored', () => button('Weiter im Workflow'));
+        if (
+          find('.notes textarea').value !==
+          'Agenda für Kundentermin\nhttps://calendar.example.org/event'
+        )
+          throw Error('Wrong action revision');
         await click('Weiter im Workflow');
         await waitFor(
           'personal confirmation',
