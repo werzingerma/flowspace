@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, FolderGit2, GitBranch, RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  FolderGit2,
+  GitBranch,
+  RefreshCw,
+  ShieldCheck,
+  ExternalLink,
+} from 'lucide-react';
 import type { Run } from './workflow.ts';
 import { shortName } from './workflow.ts';
-import { inspect, observe } from './adapters.ts';
+import { inspect, observe, launchEditor } from './adapters.ts';
 import {
   awaitingPreparation,
   evidence,
@@ -50,16 +57,18 @@ export function Repositories({
   setBusy: (busy: boolean) => void;
   refresh: () => void;
 }) {
-  const [denied, setDenied] = useState('');
+  const [feedback, setFeedback] = useState('');
+  const editor = run.editor === 'code' ? 'VS Code' : 'IntelliJ IDEA';
   if (!run.paths.length) return <p>Keine Repositories benötigt.</p>;
   const preparing = awaitingPreparation(run);
-  async function allow(path: string) {
+  async function access(path: string, open = false) {
     setBusy(true);
-    setDenied('');
+    setFeedback('');
     try {
-      await inspect(run, path);
+      if (open) setFeedback(shortName(path) + ' · ' + (await launchEditor(run, path)));
+      else await inspect(run, path);
     } catch (e) {
-      setDenied(shortName(path) + ' · ' + String(e));
+      setFeedback(shortName(path) + ' · ' + String(e));
     } finally {
       setBusy(false);
       refresh();
@@ -89,6 +98,17 @@ export function Repositories({
             <div className="path" title={path}>
               <FolderGit2 />
               <strong>{shortName(path)}</strong>
+              {status && !mismatch && run.workflow.steps[run.cursor]?.kind === 'manual' && (
+                <button
+                  className="icon reopen"
+                  title={editor + ' öffnen'}
+                  aria-label={shortName(path) + ' in ' + editor + ' öffnen'}
+                  disabled={busy}
+                  onClick={() => access(path, true)}
+                >
+                  <ExternalLink />
+                </button>
+              )}
               {status && (
                 <small className="repo-count">
                   {status.dirty ? status.changes + ' lokal geändert' : 'Unverändert'}
@@ -99,7 +119,7 @@ export function Repositories({
               <>
                 <div className={'repo-ref ' + (mismatch ? (preparing ? '' : 'warn') : 'green')}>
                   <GitBranch />
-                  <code>{status.branch}</code>
+                  <code title="Aktiver Branch">{status.branch}</code>
                   <small title={status.head}>{status.head.slice(0, 7)}</small>
                 </div>
                 {mismatch && !preparing && (
@@ -112,7 +132,7 @@ export function Repositories({
             ) : entry && 'error' in entry ? (
               <small className="warn">{entry.error}</small>
             ) : entry && 'locked' in entry ? (
-              <button className="grant" disabled={busy} onClick={() => allow(path)}>
+              <button className="grant" disabled={busy} onClick={() => access(path)}>
                 <ShieldCheck />
                 Zugriff für diese Sitzung erlauben
               </button>
@@ -122,7 +142,7 @@ export function Repositories({
             {evidence(run, readings, path) === 'stale' && (
               <small className="warn">Diff-Prüfung veraltet</small>
             )}
-            {run.branches && (
+            {run.branches && (!status || mismatch) && (
               <div className="repo-target between">
                 <small>
                   Zielbranch · <code>{target}</code>
@@ -133,11 +153,7 @@ export function Repositories({
           </div>
         );
       })}
-      {denied && (
-        <small role="alert" className="warn">
-          {denied}
-        </small>
-      )}
+      {feedback && <small role="status">{feedback}</small>}
       {!run.branches && (
         <div className="code">
           <span>Zielbranch</span>

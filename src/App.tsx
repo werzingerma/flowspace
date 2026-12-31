@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { desktop } from './adapters.ts';
 import { Repositories, useRepositories } from './Repositories.tsx';
+import { resumeHint } from './repositories.ts';
 import { move, templates, type Run } from './workflow.ts';
 import { load, save, type Widget } from './state.ts';
 import NewTask from './NewTask.tsx';
@@ -46,6 +47,7 @@ export default function App() {
   const { layout, runs, active } = data;
   const run = runs.find((r) => r.id === active) ?? runs[0];
   const git = useRepositories(page === 'Workspace' ? run : undefined, busy);
+  const hint = run && !git.pending ? resumeHint(run, git.readings) : undefined;
   const preview = !desktop || (page === 'Workspace' && run?.example);
   useLayoutEffect(() => {
     if (start.error) return;
@@ -231,6 +233,12 @@ export default function App() {
                   <Trash2 />
                 </button>
               </div>
+              {hint && (
+                <div role="status" className="resume-hint">
+                  <FolderGit2 />
+                  <span>{hint}</span>
+                </div>
+              )}
               <div className="between sub">
                 <strong>
                   <LayoutDashboard />
@@ -298,6 +306,7 @@ export default function App() {
             <Execution
               key={run.id + '-' + run.cursor}
               readings={git.readings}
+              pending={git.pending}
               refresh={git.refresh}
               run={run}
               update={update}

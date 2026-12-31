@@ -390,6 +390,41 @@ header {
   font-size: 12px;
   font-weight: 600;
 }
+.resume-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  color: #ffdaa4;
+  background: #30261e;
+  border: 1px solid #5b442e;
+  border-radius: 9px;
+  padding: 12px 14px;
+  margin-top: 18px;
+}
+.repo-row .reopen {
+  padding: 4px;
+  margin: -4px 0;
+}
+.repo-row .reopen svg {
+  width: 14px;
+  height: 14px;
+  color: var(--violet);
+}
+.repo-row strong,
+.repo-ref code,
+.code code {
+  min-width: 0;
+}
+.repo-target button {
+  padding: 5px;
+  font-size: 12px;
+}
+.repo-row .path {
+  flex-wrap: wrap;
+}
 .repo-tools {
   margin: -9px -6px 0 0;
 }

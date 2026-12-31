@@ -48,6 +48,36 @@ export async function adoptTask(
   return run;
 }
 
+export function branchConflict(run: Run, readings: Readings) {
+  if (awaitingPreparation(run)) return undefined;
+  return run.paths.find((path) => {
+    const status = currentStatus(readings, path);
+    return status && status.branch !== targetBranch(run, path);
+  });
+}
+
+export function resumeHint(run: Run, readings: Readings) {
+  const conflict = branchConflict(run, readings);
+  if (conflict) {
+    const active = currentStatus(readings, conflict)!.branch;
+    return (
+      shortName(conflict) +
+      ' · ' +
+      active +
+      ' ist aktiv. Prüfe deine Änderungen und wechsle in Git zu ' +
+      targetBranch(run, conflict) +
+      '.'
+    );
+  }
+  const offline = run.paths.find((p) => readings[p] && 'error' in readings[p]);
+  if (offline)
+    return shortName(offline) + ' · Git-Status nicht verfügbar. Ordner prüfen und aktualisieren.';
+  if (run.paths.some((p) => readings[p] && 'locked' in readings[p]))
+    return 'Git-Status ungeprüft. Erlaube den Zugriff pro Repo für diese Sitzung.';
+  if (checkState(run, readings) === 'stale')
+    return 'Seit der letzten Prüfung hat sich der Git-Stand geändert. Prüfe die Diffs erneut.';
+}
+
 export function hasPassedCheck(run: Run) {
   return run.workflow.steps.slice(0, run.cursor).some((s) => s.kind === 'check');
 }

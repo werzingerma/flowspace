@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { complete, shortName, type StepKind, type Run } from './workflow.ts';
 import { inspect, perform, observe, checkDiffs, type Plan } from './adapters.ts';
-import { checkState, readRepositories, type Readings } from './repositories.ts';
+import { branchConflict, checkState, readRepositories, type Readings } from './repositories.ts';
 
 export const symbols: Record<StepKind, LucideIcon> = {
   prepare: GitBranch,
@@ -56,6 +56,7 @@ export function CopyButton({ text }: { text: string }) {
 export function Execution({
   run,
   readings,
+  pending,
   refresh,
   update,
   busy,
@@ -63,6 +64,7 @@ export function Execution({
 }: {
   run: Run;
   readings: Readings;
+  pending: boolean;
   refresh: () => void;
   update: (changes: Partial<Run>) => void;
   busy: boolean;
@@ -74,9 +76,14 @@ export function Execution({
   const [error, setError] = useState('');
   const [results, setResults] = useState<string[]>([]);
   const editor = run.editor === 'code' ? 'VS Code' : 'IntelliJ IDEA';
+  const blockedEditor = current?.kind === 'editor' && (pending || !!branchConflict(run, readings));
   const verification = checkState(run, readings);
   const needsCheck = verification === 'stale' || verification === 'unknown';
-  const checkLabel = verification === 'stale' ? 'Veraltet' : 'Stand ungeprüft';
+  const checkLabel = pending
+    ? 'Wird abgeglichen …'
+    : verification === 'stale'
+      ? 'Veraltet'
+      : 'Stand ungeprüft';
   const info: Record<StepKind, string> = {
     prepare: 'Basis pro Repo prüfen. Bereits aktive Zielbranches werden weiterverwendet.',
     editor: editor + ' für die ausgewählten Ordner starten.',
@@ -186,7 +193,7 @@ export function Execution({
         })}
       </ol>
       <div className="action">
-        {needsCheck && current?.kind !== 'check' && (
+        {needsCheck && !pending && current?.kind !== 'check' && (
           <div className="check-warning">
             <strong className="warn">Git-Prüfung · {checkLabel}</strong>
             <p>Vergleiche die lokalen Änderungen erneut, bevor du den Stand übernimmst.</p>
@@ -229,7 +236,7 @@ export function Execution({
             ))}
             <button
               className="primary full"
-              disabled={busy || (current.kind === 'review' && needsCheck)}
+              disabled={busy || blockedEditor || (current.kind === 'review' && needsCheck)}
               onClick={() => execute()}
             >
               {current.kind === 'manual' ? <ArrowRight /> : <Play />}
@@ -242,7 +249,7 @@ export function Execution({
             {current.kind === 'editor' && (
               <button
                 className="full"
-                disabled={busy}
+                disabled={busy || blockedEditor}
                 onClick={() => advance('IDE selbst geöffnet')}
               >
                 Selbst geöffnet

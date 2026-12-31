@@ -31,11 +31,16 @@ export async function checkDiffs(run: Run, path: string) {
   if (run.example || !desktop) return 'simulation';
   return invoke<string>('check', { path, branch: targetBranch(run, path) });
 }
+export async function launchEditor(run: Run, path: string) {
+  if (run.example || !desktop) return 'Simuliert';
+  await invoke('open_editor', { path, editor: run.editor, branch: targetBranch(run, path) });
+  return 'Editor gestartet';
+}
+
 export async function perform(run: Run, path: string, state?: Status) {
   const kind = run.workflow.steps[run.cursor].kind;
   if (run.example || !desktop) return 'Simuliert';
   const branch = targetBranch(run, path);
-  const { editor } = run;
   if (kind === 'prepare' && state) {
     const next = await invoke<Status>('prepare', {
       path,
@@ -45,10 +50,7 @@ export async function perform(run: Run, path: string, state?: Status) {
     });
     return 'Aktiv: ' + next.branch;
   }
-  if (kind === 'editor') {
-    await invoke('open_editor', { path, editor, branch });
-    return 'Editor gestartet';
-  }
+  if (kind === 'editor') return launchEditor(run, path);
   throw Error('Bitte zuerst die Basis prüfen.');
 }
 export async function lookup(ticket: Ticket): Promise<string> {

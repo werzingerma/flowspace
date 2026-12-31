@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { resumeHint } from '../src/repositories.ts';
 import { checkState, evidence } from '../src/repositories.ts';
 import { adoptTask, targetBranch } from '../src/repositories.ts';
 import assert from 'node:assert/strict';
@@ -57,6 +58,23 @@ test('a previous pass is valid only for the same tracked content in every clone'
   assert.equal(
     checkState(saved, { ...live, api: { status: { ...current.status, branch: 'hotfix' } } }),
     'stale',
+  );
+});
+test('interrupting a task with a hotfix calls out just the affected repo and correct next step', () => {
+  const run = complete(
+    startRun(parseTicket('DEV-55'), templates[0], ['web', 'api'], 'feature/task'),
+  );
+  const active = { branch: 'feature/task', head: '7aa', dirty: false, changes: 0 };
+  const readings = {
+    web: { status: active },
+    api: { status: { ...active, branch: 'fix/urgent', dirty: true, changes: 2 } },
+  };
+  assert.match(resumeHint(run, readings)!, /api .*fix\/urgent.*feature\/task/);
+  assert.equal(resumeHint(run, { ...readings, api: { status: active } }), undefined);
+  assert.match(resumeHint(run, { ...readings, api: { locked: true } })!, /Zugriff/);
+  assert.match(
+    resumeHint(run, { ...readings, api: { error: 'detached' } })!,
+    /api .*nicht verfügbar/,
   );
 });
 test('a different branch is expected only before preparation', () => {
