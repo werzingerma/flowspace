@@ -1,4 +1,4 @@
-# Product requirements · first developer preview
+# Product requirements · developer preview 0.2
 
 ## Problem
 
@@ -34,6 +34,10 @@ template should also make sense to a non-developer. No team server is required.
 | FS-06 | Adapt my workspace | Users can rearrange widgets and keep their layout after a reload. Layout changes have no execution side effects. |
 | FS-07 | Review checks | Show actual local results separately from unavailable provider checks. A missing dashboard never blocks a ticket. |
 | FS-08 | Draft daily notes | Select a date range and repositories. Show attributable commit subjects grouped by day. Text is editable. Never infer hours or submit entries. |
+| FS-09 | Adopt ongoing work | Two selected clones on different existing branches keep all changes. The first step is manual. |
+| FS-10 | Return after a hotfix | Switch one clone to a different branch outside Flowspace. Only that clone shows a mismatch. Opening an editor through Flowspace requires the expected branch. |
+| FS-11 | Recognize stale checks | Edit an already modified tracked file after a check. Review requires a fresh pass, including after a restart. |
+| FS-12 | Restore without implicit access | Reload saved notes and steps without running Git on unapproved clones. One inaccessible clone does not hide another clone’s status. |
 
 ## Guardrails and later releases
 
@@ -50,8 +54,10 @@ template should also make sense to a non-developer. No team server is required.
 
 ## Validation plan
 
-Ask five developers to bring one real ticket and a disposable clone each. Observe
+Ask five developers to bring a real task spanning two disposable clones. Observe
 time to first prepared workspace, wrong-repo corrections, failed resumptions and
 whether they return without prompting in week two. Aim for four successful first
 runs within five minutes and zero overwritten changes. Collect feedback directly,
-without background analytics. These are targets, not observed results.
+without background analytics. Compare time spent recording context plus time to
+the first correct action after an interruption with each person's usual process.
+Record missed repos and incorrect branches. All targets are provisional.

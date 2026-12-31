@@ -4,7 +4,7 @@ A local-first desktop workspace for developers. Turn a ticket into a feature bra
 across one or more local clones, work in your editor and resume the same task after
 a restart. Each task carries its own notes, working context and checklist.
 
-**Developer preview · German UI · Tauri 2, React and TypeScript · [MIT](LICENSE)**
+**Developer preview 0.2.0 · German UI · Tauri 2, React and TypeScript · [MIT](LICENSE)**
 
 [Product requirements](docs/PRD.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
@@ -48,6 +48,25 @@ start programs. Use `code` or `idea` on your PATH (Windows uses `code.cmd` or
 | **Workflows** | Start with either built-in plan, duplicate it or choose **Leer starten**. Rename, reorder, save and run your own sequence. A running task retains its original steps. |
 | **Zeiterfassung** | Select repositories and an inclusive local date range. Review commit sources and edit or copy the generated text for each day. |
 
+## Resume work across repositories
+
+Select **Neue Aufgabe → Laufende Arbeit**, enter a short description or a ticket
+and select one or more trusted clones. **Arbeit übernehmen** records each active
+branch independently, including work with local edits. No checkout, stash, build
+or editor launch is involved. Use the arrow beside a matching repo to reopen it
+in your chosen editor during a manual step.
+
+The workspace reads Git when you select a task, return to the window or choose
+**Aktualisieren**. It shows the active branch, short commit ID and the number of
+Git status entries. An untracked directory may count as one entry. If you switched
+branches elsewhere, Flowspace names the affected repo and its expected branch.
+Review local edits and change branches yourself before reopening the editor.
+
+On restart, saved tasks, layout, drafts and notes are available immediately.
+Git access must be approved again for each clone in the new session. Unavailable
+repos stay visible and can be retried. Older tasks keep their original workflow.
+Recheck any earlier results marked **Stand ungeprüft**.
+
 ## Boundaries of this preview
 
 - **Branch creation** uses the local HEAD you reviewed. Local changes block switching.
@@ -57,6 +76,9 @@ start programs. Use `code` or `idea` on your PATH (Windows uses `code.cmd` or
 - **Preflight** runs Git whitespace and conflict-marker checks on unstaged and
   staged diffs. Untracked files, existing commits, project tests and server-side
   quality gates are outside that check. No CI configuration is executed.
+  A change to the checked branch, commit or tracked diffs marks the result
+  **Veraltet**. **Diffs erneut prüfen** updates the evidence without repeating
+  completed setup steps. The review step verifies the evidence again on completion.
 - **Review** generates a rule-based message from the title. Commit, push, PR and
   deployment remain manual. The builder supports linear steps.
 - **Daily notes** use non-merge commits on local branches, the repository's configured

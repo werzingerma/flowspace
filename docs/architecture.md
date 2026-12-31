@@ -10,7 +10,7 @@ flowchart TD
     Editor["Template editor"] -->|copy on start| Run
     Run <--> Store["Versioned local storage"]
     WS --> Ticket["Ticket parser"]
-    Run -->|explicit action| Port["Typed adapter"]
+    Run -->|read status or request action| Port["Typed adapter"]
     Port --> Demo["Browser simulation"]
     Port --> Native["Tauri commands"]
     Native --> Git["Git in selected clones"]
@@ -53,6 +53,25 @@ Advancing is explicit. The UI never retries writes on startup. A multi-repositor
 operation can partially succeed. Reinspect the current branch before retrying,
 leave other branches untouched and never roll back by deleting work. Local checks
 are point-in-time evidence. A subsequent change can invalidate them.
+
+## Resumption and Git checks
+
+An existing-work task holds a target branch per path. Tasks created with one
+shared target, including existing v0.1 tasks, keep that target. Focusing the
+workspace, selecting a task or explicitly refreshing starts a read-only status
+request. The UI discards late results when the active task or step changes.
+The native session tracks trusted canonical paths in memory. An unapproved path
+has an unknown status until the user grants access. Refresh never calls checkout
+or opens a consent dialog. Editor launch validates the branch again in Rust.
+
+Git checks bind the result to the branch, HEAD, staged diff and unstaged diff.
+The native side streams tracked patches into separate SHA-256 digests and
+compares the combined fingerprint before and after the checks. Only the combined
+fingerprint per path is persisted as evidence. Untracked files are outside the
+scope of the checks. Revalidation compares the current evidence before a review
+can finish. A failed rerun invalidates the previous result. An older session
+without evidence requires a new check. These point-in-time comparisons do not
+lock repositories against concurrent changes.
 
 ## Data lifecycle
 
