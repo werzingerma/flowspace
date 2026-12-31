@@ -1,8 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialData, load, save } from '../src/state.ts';
+import {
+  initialData,
+  load,
+  save,
+  createWorkspace,
+  removeWorkspace,
+  changeTemplates,
+} from '../src/state.ts';
 import { adoptTask, checkState } from '../src/repositories.ts';
-import { complete, parseTicket, templates } from '../src/workflow.ts';
+import { complete, parseTicket, templates, startRun, type Run } from '../src/workflow.ts';
+
+import { samplePaths } from '../src/adapters.ts';
+function example(): Run {
+  const t = parseTicket('PROJ-142 Token-Refresh implementieren');
+  const run = startRun(
+    t,
+    templates[0],
+    samplePaths.slice(0, 2),
+    'feature/PROJ-142-token-refresh',
+    'idea',
+  );
+  return {
+    ...run,
+    example: true,
+    cursor: 2,
+    notes: 'Token bei Ablauf erneuern.\nFehlerfall mit abgelaufener Sitzung testen.',
+    events: ['Aufgabe angelegt', '2 Repositories vorbereitet', 'IntelliJ IDEA geöffnet'],
+  };
+}
 
 function memoryStorage() {
   const entries = new Map<string, string>();
@@ -30,7 +56,7 @@ test('restart restores the active multi-repo run, draft, notes and layout indepe
   paused.checked = Object.fromEntries(paths.map((p) => [p, 'abc123']));
   data.active = paused.id;
   data.paths = paths;
-  data.runs.push(paused);
+  data.runs.push(example(), paused);
   data.custom.push({ ...templates[1], id: 'copy' });
   data.layout.reverse();
   save(data, store);
@@ -45,16 +71,28 @@ test('restart restores the active multi-repo run, draft, notes and layout indepe
 test('load v0.1 sessions in place without inventing evidence for an earlier pass', () => {
   const store = memoryStorage();
   const data = initialData();
+  data.runs.push(example());
   data.runs[0].cursor = 4;
-  store.setItem('flowspace.v1', JSON.stringify(data));
+  const legacy = {
+    runs: data.runs,
+    paths: data.paths,
+    layout: data.layout,
+    custom: data.custom,
+    active: data.runs[0].id,
+  };
+  store.setItem('flowspace.v1', JSON.stringify(legacy));
   const result = load(store);
   assert.deepEqual(result.data, data);
   assert.equal(result.error, undefined);
   assert.equal(checkState(result.data.runs[0], {}), 'unknown');
+  save(result.data, store);
+  assert.equal(store.getItem('flowspace.v1'), JSON.stringify(legacy));
+  assert.equal(load(store).data.active, '');
 });
 test('incomplete or unreadable sessions never overwrite the original', () => {
   const store = memoryStorage();
   const bad = initialData();
+  bad.runs.push(example());
   bad.runs[0].cursor = 100;
   for (const raw of [
     '{',
@@ -69,6 +107,46 @@ test('incomplete or unreadable sessions never overwrite the original', () => {
     assert.equal(store.getItem('flowspace.v1'), raw);
   }
 });
+test('first launch has no projects, examples or assumed workspaces', () => {
+  const data = load(memoryStorage()).data;
+  assert.deepEqual([data.runs, data.spaces, data.active], [[], [], '']);
+});
+
+test('workspace settings, notes and shortcuts survive a restart and deletion preserves runs', () => {
+  const store = memoryStorage();
+  const data = initialData();
+  const a = createWorkspace(' Team '),
+    b = createWorkspace('Privat', 'sky');
+  assert.equal(a.panels.length, 0);
+  a.panels.push('links', 'memo');
+  a.links.push({ name: 'Kalender', url: 'https://calendar.example.org' });
+  a.memo = 'Offene Fragen';
+  a.pinned.push('own', 'dev');
+  data.spaces = [a, b];
+  data.currentSpace = a.id;
+  data.custom = [{ ...templates[0], id: 'own' }];
+  data.runs = [{ ...example(), workspaceId: a.id }];
+  save(data, store);
+  const restored = load(store);
+  assert.deepEqual(restored.data, data);
+  assert.deepEqual(changeTemplates(data, []).spaces[0].pinned, ['dev']);
+  const rest = removeWorkspace(data, a.id);
+  assert.deepEqual(rest.spaces, [b]);
+  assert.equal(rest.currentSpace, '');
+  assert.equal(rest.runs[0].workspaceId, undefined);
+  assert.equal(rest.runs[0].notes, data.runs[0].notes);
+  assert.deepEqual(b.panels, []);
+});
+
+test('invalid new data never silently falls back to the old snapshot', () => {
+  const store = memoryStorage();
+  store.setItem('flowspace.v1', JSON.stringify(initialData()));
+  const space = createWorkspace('Team');
+  space.panels = ['links', 'links'];
+  save({ ...initialData(), spaces: [space] }, store);
+  assert.ok(load(store).error);
+});
+
 test('no deleted tasks are recreated on restart', () => {
   const store = memoryStorage();
   const data = { ...initialData(), runs: [], active: '' };

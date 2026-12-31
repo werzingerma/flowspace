@@ -1,5 +1,33 @@
 import { desktop, samplePaths } from './adapters.ts';
-import { labels, parseTicket, startRun, templates, type Template, type Run } from './workflow.ts';
+import { labels, type Template, type Run } from './workflow.ts';
+
+import { webUrl, type WebLink } from './links.ts';
+
+export const panels = ['flows', 'running', 'memo', 'links', 'tools', 'recent'] as const;
+export type Panel = (typeof panels)[number];
+export const colors = ['violet', 'mint', 'gold', 'sky', 'rose'] as const;
+export type Workspace = {
+  id: string;
+  name: string;
+  color: (typeof colors)[number];
+  panels: Panel[];
+  pinned: string[];
+  links: WebLink[];
+  memo: string;
+};
+
+export function createWorkspace(name: string, color: Workspace['color'] = 'violet'): Workspace {
+  if (!name.trim()) throw Error('Name fehlt.');
+  return {
+    id: crypto.randomUUID(),
+    name: name.trim(),
+    color,
+    panels: [],
+    pinned: [],
+    links: [],
+    memo: '',
+  };
+}
 
 export const widgets = ['ticket', 'repos', 'notes', 'activity'] as const;
 export type Widget = (typeof widgets)[number];
@@ -9,30 +37,68 @@ export type Data = {
   paths: string[];
   custom: Template[];
   layout: Widget[];
+  spaces: Workspace[];
+  currentSpace: string;
+  resume: boolean;
 };
-const storageKey = 'flowspace.v1';
-export function example(): Run {
-  const t = parseTicket('PROJ-142 Token-Refresh implementieren');
-  const run = startRun(
-    t,
-    templates[0],
-    samplePaths.slice(0, 2),
-    'feature/PROJ-142-token-refresh',
-    'idea',
-  );
+const storageKey = 'flowspace.v3';
+
+export function removeWorkspace(data: Data, id: string): Data {
   return {
-    ...run,
-    example: true,
-    cursor: 2,
-    notes: 'Token bei Ablauf erneuern.\nFehlerfall mit abgelaufener Sitzung testen.',
-    events: ['Aufgabe angelegt', '2 Repositories vorbereitet', 'IntelliJ IDEA geöffnet'],
+    ...data,
+    spaces: data.spaces.filter((s) => s.id !== id),
+    currentSpace: data.currentSpace === id ? '' : data.currentSpace,
+    runs: data.runs.map((run) => {
+      if (run.workspaceId !== id) return run;
+      const copy = { ...run };
+      delete copy.workspaceId;
+      return copy;
+    }),
   };
 }
-export function initialData(): Data {
-  const run = example();
+
+export function changeTemplates(data: Data, custom: Template[]): Data {
+  const removed = data.custom
+    .filter((t) => !custom.some((next) => next.id === t.id))
+    .map((t) => t.id);
   return {
-    runs: [run],
-    active: run.id,
+    ...data,
+    custom,
+    spaces: data.spaces.map((space) => ({
+      ...space,
+      pinned: space.pinned.filter((id) => !removed.includes(id)),
+    })),
+  };
+}
+
+function uniqueStrings(value: unknown): value is string[] {
+  return stringList(value) && new Set(value).size === value.length;
+}
+function validSpace(space: Workspace) {
+  return (
+    typeof space.id === 'string' &&
+    !!space.id &&
+    typeof space.name === 'string' &&
+    !!space.name.trim() &&
+    colors.includes(space.color) &&
+    uniqueStrings(space.panels) &&
+    space.panels.every((p) => panels.includes(p)) &&
+    uniqueStrings(space.pinned) &&
+    typeof space.memo === 'string' &&
+    Array.isArray(space.links) &&
+    space.links.every(
+      (link) => typeof link.name === 'string' && typeof link.url === 'string' && !!webUrl(link.url),
+    )
+  );
+}
+
+export function initialData(): Data {
+  return {
+    runs: [],
+    active: '',
+    spaces: [],
+    currentSpace: '',
+    resume: true,
     paths: desktop ? [] : samplePaths,
     layout: [...widgets],
     custom: [],
@@ -71,6 +137,7 @@ function validRun(run: Run) {
     )
   )
     return false;
+  if (run.workspaceId !== undefined && typeof run.workspaceId !== 'string') return false;
   if (run.editor !== 'code' && run.editor !== 'idea') return false;
   if (run.example !== undefined && typeof run.example !== 'boolean') return false;
   if (run.branches && run.workflow.steps.some((step) => step.kind === 'prepare')) return false;
@@ -85,14 +152,26 @@ function validRun(run: Run) {
   );
 }
 
-// Keep the original key. A v0.1 run has one target and no evidence for earlier checks.
+// Upgrade in memory. Keep the v0.1/v0.2 snapshot intact for rollback.
 export function load(storage?: Pick<Storage, 'getItem'>): { data: Data; error?: string } {
   try {
-    const raw = (storage ?? localStorage).getItem(storageKey);
-    if (!raw) return { data: initialData() };
+    const store = storage ?? localStorage;
+    const current = store.getItem(storageKey);
+    const raw = current ?? store.getItem('flowspace.v1');
+    if (raw === null) return { data: initialData() };
     const data: Data = JSON.parse(raw);
+    if (current === null) {
+      data.spaces = [];
+      data.currentSpace = '';
+      data.resume = true;
+    }
     if (
       !stringList(data.paths) ||
+      !Array.isArray(data.spaces) ||
+      !data.spaces.every(validSpace) ||
+      !uniqueStrings(data.spaces.map((space) => space.id)) ||
+      typeof data.resume !== 'boolean' ||
+      typeof data.currentSpace !== 'string' ||
       !Array.isArray(data.runs) ||
       !Array.isArray(data.custom) ||
       !Array.isArray(data.layout) ||
@@ -103,7 +182,8 @@ export function load(storage?: Pick<Storage, 'getItem'>): { data: Data; error?: 
       new Set(data.runs.map((run) => run.id)).size !== data.runs.length
     )
       throw Error();
-    if (!data.runs.some((run) => run.id === data.active)) data.active = data.runs[0]?.id ?? '';
+    if (!data.runs.some((run) => run.id === data.active && !run.example)) data.active = '';
+    if (!data.spaces.some((space) => space.id === data.currentSpace)) data.currentSpace = '';
     return { data };
   } catch {
     return {

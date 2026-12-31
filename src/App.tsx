@@ -45,7 +45,7 @@ export default function App() {
   const [drag, setDrag] = useState(-1);
   const plans = [...templates, ...data.custom];
   const { layout, runs, active } = data;
-  const run = runs.find((r) => r.id === active) ?? runs[0];
+  const run = runs.find((r) => r.id === active);
   const git = useRepositories(page === 'Workspace' ? run : undefined, busy);
   const hint = run ? resumeHint(run, git.readings) : undefined;
   const preview = !desktop || (page === 'Workspace' && run?.example);
@@ -59,6 +59,7 @@ export default function App() {
     }
   }, [data]);
   function update(changes: Partial<Run>) {
+    if (!run) return;
     set((d) => ({
       ...d,
       runs: d.runs.map((r) => (r.id === run.id ? { ...r, ...changes } : r)),
@@ -68,6 +69,7 @@ export default function App() {
     set({ ...data, layout: move(layout, i, j) });
   }
   function widget(key: Widget): ReactNode {
+    if (!run) return null;
     switch (key) {
       case 'ticket':
         return (
@@ -153,7 +155,7 @@ export default function App() {
             <button
               key={r.id}
               disabled={busy}
-              className={'menu task ' + (page === 'Workspace' && r.id === run.id ? 'selected' : '')}
+              className={'menu task ' + (page === 'Workspace' && r.id === run?.id ? 'selected' : '')}
               onClick={() => {
                 show('Workspace');
                 set({ ...data, active: r.id });

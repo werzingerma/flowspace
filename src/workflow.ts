@@ -16,6 +16,7 @@ export type Run = {
   message: string;
   events: string[];
   example?: boolean;
+  workspaceId?: string;
 };
 export const labels: Record<StepKind, string> = {
   prepare: 'Branch erstellen',
