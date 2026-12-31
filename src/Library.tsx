@@ -1,5 +1,5 @@
 import { approvalStatus } from './approval.ts';
-import { actions, createStep } from './actions.ts';
+import { actions, apps, createStep } from './actions.ts';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -14,8 +14,9 @@ import {
   Play,
   Pencil,
   Layers,
+  Search,
 } from 'lucide-react';
-import { templates, isDevelopment, type Run, type Template, type StepKind } from './workflow.ts';
+import { templates, type Run, type Template, type StepKind } from './workflow.ts';
 import { symbols } from './symbols.ts';
 import type { Data, Workspace } from './state.ts';
 
@@ -117,7 +118,11 @@ function Cards({ plans, build, launch }: { plans: Template[] } & Actions) {
   return (
     <div className="list-panel">
       {plans.map((plan) => {
-        const Icon = symbols[plan.steps[0].kind];
+        const important =
+          plan.steps.find(
+            (s) => s.kind === 'release' || s.kind === 'mail' || s.kind === 'calendar',
+          ) ?? plan.steps[0];
+        const Icon = symbols[important.kind];
         const preset = templates.some((t) => t.id === plan.id);
         return (
           <div className="item" key={plan.id}>
@@ -125,7 +130,13 @@ function Cards({ plans, build, launch }: { plans: Template[] } & Actions) {
               <span
                 className={
                   'tile-icon ' +
-                  (isDevelopment(plan) ? 'gold' : plan.id === 'meeting' ? 'sky' : 'mint')
+                  (developerTools(plan)
+                    ? 'gold'
+                    : important.kind === 'mail'
+                      ? 'violet'
+                      : important.kind === 'calendar' || plan.id === 'meeting'
+                        ? 'sky'
+                        : 'mint')
                 }
               >
                 <Icon />
@@ -154,7 +165,28 @@ function Cards({ plans, build, launch }: { plans: Template[] } & Actions) {
   );
 }
 
-const personal = templates.filter((p) => !isDevelopment(p));
+function developerTools(plan: Template) {
+  return plan.steps.some((s) => apps[actions[s.kind].app].group === 'development');
+}
+
+const featured = templates.filter((p) => p.id === 'briefing' || p.id === 'agenda');
+function matches(value: string, query: string) {
+  const normalize = (text: string) => text.toLocaleLowerCase('de').replace(/[-\s]/g, '');
+  return normalize(value).includes(normalize(query));
+}
+function templateMatches(plan: Template, query: string) {
+  return matches(
+    [
+      plan.name,
+      ...plan.steps.flatMap((step) => {
+        const action = actions[step.kind];
+        return [step.label, action.label, apps[action.app].name, action.output];
+      }),
+    ].join(' '),
+    query,
+  );
+}
+
 export function Overview({ data, build, launch, showRun, openSpace, create, library }: HubProps) {
   const active = data.runs.filter((r) => !r.example && r.cursor < r.workflow.steps.length);
   const fresh = !data.custom.length && !data.spaces.length && !active.length;
@@ -218,7 +250,7 @@ export function Overview({ data, build, launch, showRun, openSpace, create, libr
         </button>
       </div>
       <Cards
-        plans={data.custom.length ? data.custom.slice(0, 4) : personal.slice(0, 2)}
+        plans={data.custom.length ? data.custom.slice(0, 4) : featured}
         build={build}
         launch={launch}
       />
@@ -244,6 +276,7 @@ export function Library({
   launch,
   library,
 }: { custom?: Template[]; library: () => void } & Actions) {
+  const [query, search] = useState('');
   const cardProps = { build, launch };
   if (custom)
     return (
@@ -279,29 +312,52 @@ export function Library({
         )}
       </article>
     );
+  const found = templates.filter((p) => templateMatches(p, query));
+  const office = found.filter((p) => !developerTools(p));
+  const development = found.filter(developerTools);
+  const adopt = matches('Laufende Git-Arbeit übernehmen Branches lokale Änderungen', query);
   return (
     <article className="hub">
       <h1>Vorlagen</h1>
       <p className="intro">
         Starte einen Ablauf direkt oder öffne ihn, um eine eigene Kopie anzupassen.
       </p>
-      <h2>Organisation</h2>
-      <Cards plans={personal.filter((p) => p.id !== 'timebook')} {...cardProps} />
-      <h2>Entwicklung</h2>
-      <Cards
-        plans={templates.filter((p) => isDevelopment(p) || p.id === 'timebook')}
-        {...cardProps}
-      />
-      <button className="item workspace-prompt" onClick={() => launch('adopt')}>
-        <span className="tile-icon gold">
-          <GitBranch />
-        </span>
-        <span className="description">
-          <b>Laufende Git-Arbeit übernehmen</b>
-          <small>Arbeite mit deinen aktiven Branches und lokalen Änderungen weiter.</small>
-        </span>
-        <ArrowRight />
-      </button>
+      <label className="catalog-search">
+        <Search />
+        <input
+          type="search"
+          aria-label="Vorlagen suchen"
+          placeholder="Nach Vorlage, App oder Aktion suchen"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+      </label>
+      {office.length > 0 && (
+        <>
+          <h2>Organisation</h2>
+          <Cards plans={office} {...cardProps} />
+        </>
+      )}
+      {(development.length > 0 || adopt) && <h2>Entwicklung</h2>}
+      {development.length > 0 && <Cards plans={development} {...cardProps} />}
+      {!adopt && !found.length && (
+        <div className="empty">
+          <h2>Keine passende Vorlage</h2>
+          <button onClick={() => search('')}>Suche zurücksetzen</button>
+        </div>
+      )}
+      {adopt && (
+        <button className="item workspace-prompt" onClick={() => launch('adopt')}>
+          <span className="tile-icon gold">
+            <GitBranch />
+          </span>
+          <span className="description">
+            <b>Laufende Git-Arbeit übernehmen</b>
+            <small>Arbeite mit deinen aktiven Branches und lokalen Änderungen weiter.</small>
+          </span>
+          <ArrowRight />
+        </button>
+      )}
     </article>
   );
 }

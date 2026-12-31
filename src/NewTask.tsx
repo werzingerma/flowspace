@@ -166,6 +166,12 @@ export default function NewTask({
                 onChange={(e) => setTitle(e.target.value)}
               />
             </label>
+            {plan.steps[0].kind === 'import' && (
+              <small>Die Textdatei wählst du nach dem Start aus.</small>
+            )}
+            {plan.steps[0].kind === 'release' && (
+              <small>GitHub wird erst beim Abruf im Durchlauf kontaktiert.</small>
+            )}
             <label>
               Notizen (optional)
               <textarea

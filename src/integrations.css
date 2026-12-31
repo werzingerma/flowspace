@@ -15,10 +15,10 @@
   border-radius: 11px;
   background: var(--panel);
 }
-.integrations .empty {
+.catalog-search + .empty {
   margin-top: 25px;
 }
-.integrations .empty button {
+.catalog-search + .empty button {
   margin: 16px auto 0;
 }
 .integration {
