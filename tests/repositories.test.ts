@@ -1,9 +1,15 @@
 import test from 'node:test';
-import { resumeHint } from '../src/repositories.ts';
-import { checkState, evidence } from '../src/repositories.ts';
-import { adoptTask, targetBranch } from '../src/repositories.ts';
 import assert from 'node:assert/strict';
-import { currentStatus, readRepositories, awaitingPreparation } from '../src/repositories.ts';
+import {
+  adoptTask,
+  awaitingPreparation,
+  checkState,
+  currentStatus,
+  evidence,
+  readRepositories,
+  resumeHint,
+  targetBranch,
+} from '../src/repositories.ts';
 import { startRun, parseTicket, templates, complete } from '../src/workflow.ts';
 
 test('a locked or unavailable clone does not hide live changes in a sibling', async () => {
@@ -17,6 +23,27 @@ test('a locked or unavailable clone does not hide live changes in a sibling', as
   assert.match((readings.offline as { error: string }).error, /missing/);
   assert.equal(currentStatus(readings, 'offline'), undefined);
 });
+test('a slow repo does not delay a warning from another repo', async () => {
+  let release!: () => void;
+  const slow = new Promise<null>((resolve) => {
+    release = () => resolve(null);
+  });
+  const order: string[] = [];
+  const all = readRepositories(
+    ['web', 'api'],
+    async (path) =>
+      path === 'web' ? slow : { branch: 'hotfix', head: 'abc', dirty: true, changes: 1 },
+    (path) => {
+      order.push(path);
+      if (path === 'api') release();
+    },
+  );
+  const readings = await all;
+  assert.deepEqual(order, ['api', 'web']);
+  assert.deepEqual(readings.web, { locked: true });
+  assert.equal(currentStatus(readings, 'api')?.branch, 'hotfix');
+});
+
 test('adopt existing work with independent branch names and no checkout step', async () => {
   const paths = ['web', 'api'];
   const run = await adoptTask(parseTicket('DEV-5'), paths, 'idea', async (p) => ({

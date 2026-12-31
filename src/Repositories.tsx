@@ -26,20 +26,33 @@ export function useRepositories(run: Run | undefined, busy: boolean) {
   const refresh = () => bump((n) => n + 1);
   const key = run ? JSON.stringify([run.id, run.cursor, run.checked, generation]) : '';
   useEffect(() => {
-    if (!run?.paths.length || busy) return;
+    if (!run?.paths.length) {
+      setResult(undefined);
+      return;
+    }
+    if (busy) return;
     let active = true;
     const onFocus = () => refresh();
     window.addEventListener('focus', onFocus);
-    readRepositories(run.paths, (path) => observe(run, path)).then((values) => {
-      if (active) setResult({ key, values });
-    });
+    void readRepositories(
+      run.paths,
+      (path) => observe(run, path),
+      (path, entry) => {
+        if (!active) return;
+        setResult((previous) => ({
+          key,
+          values: { ...(previous?.key === key ? previous.values : {}), [path]: entry },
+        }));
+      },
+    );
     return () => {
       active = false;
       window.removeEventListener('focus', onFocus);
     };
   }, [key, busy]);
-  const pending = !!run?.paths.length && result?.key !== key;
-  return { readings: pending ? {} : (result?.values ?? {}), pending, refresh };
+  const readings = result?.key === key ? result.values : {};
+  const pending = !!run?.paths.some((path) => !Object.hasOwn(readings, path));
+  return { readings, pending, refresh };
 }
 
 export function Repositories({

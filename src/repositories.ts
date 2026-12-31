@@ -106,15 +106,19 @@ export function awaitingPreparation(run: Run) {
 export async function readRepositories(
   paths: string[],
   read: (path: string) => Promise<Status | null>,
+  onReading?: (path: string, value: Reading) => void,
 ): Promise<Readings> {
   const entries = await Promise.all(
     paths.map(async (path): Promise<[string, Reading]> => {
+      let entry: Reading;
       try {
         const status = await read(path);
-        return [path, status ? { status } : { locked: true }];
+        entry = status ? { status } : { locked: true };
       } catch (e) {
-        return [path, { error: String(e) }];
+        entry = { error: String(e) };
       }
+      onReading?.(path, entry);
+      return [path, entry];
     }),
   );
   return Object.fromEntries(entries);
