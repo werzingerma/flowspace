@@ -1,0 +1,39 @@
+{
+  "name": "flowspace",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "desktop": "tauri dev",
+    "desktop:build": "tauri build --no-bundle",
+    "format": "prettier --write src tests",
+    "check": "prettier --check src tests && npm run build",
+    "test": "node --test tests/*.test.ts"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 100
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "6.0.2",
+    "@tauri-apps/api": "2.13.0",
+    "lucide-react": "1.98.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}
