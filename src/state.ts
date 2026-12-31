@@ -1,6 +1,7 @@
 import { desktop, samplePaths } from './adapters.ts';
 import { validStep, type Template, type Run } from './workflow.ts';
 
+import type { Step } from './actions.ts';
 import { webUrl, type WebLink } from './links.ts';
 
 export const panels = ['flows', 'running', 'memo', 'links', 'tools', 'recent'] as const;
@@ -31,7 +32,9 @@ export function createWorkspace(name: string, color: Workspace['color'] = 'viole
 
 export const widgets = ['ticket', 'repos', 'notes', 'activity'] as const;
 export type Widget = (typeof widgets)[number];
+export type SavedAction = { id: string; step: Step };
 export type Data = {
+  savedActions: SavedAction[];
   runs: Run[];
   active: string;
   paths: string[];
@@ -41,7 +44,32 @@ export type Data = {
   currentSpace: string;
   resume: boolean;
 };
-const storageKey = 'flowspace.v3';
+const storageKey = 'flowspace.v4';
+
+function actionName(step: Step) {
+  return step.label.trim().toLocaleLowerCase('de');
+}
+
+export function nameTaken(saved: SavedAction[], step: Step, id?: string) {
+  return saved.some((a) => a.id !== id && actionName(a.step) === actionName(step));
+}
+
+export function saveAction(saved: SavedAction[], step: Step, id?: string): SavedAction[] {
+  if (!validStep(step) || nameTaken(saved, step, id)) throw Error('Name und Einstellungen prüfen.');
+  const copy = { ...step, label: step.label.trim() };
+  if (!id) return [...saved, { id: crypto.randomUUID(), step: copy }];
+  if (!saved.some((a) => a.id === id)) throw Error('Aktion nicht gefunden.');
+  return saved.map((a) => (a.id === id ? { id, step: copy } : a));
+}
+
+function validActions(saved: SavedAction[]) {
+  return (
+    Array.isArray(saved) &&
+    saved.every((a) => a?.id && validStep(a.step)) &&
+    uniqueStrings(saved.map((a) => a.id)) &&
+    uniqueStrings(saved.map((a) => actionName(a.step)))
+  );
+}
 
 export function removeWorkspace(data: Data, id: string): Data {
   return {
@@ -95,6 +123,7 @@ function validSpace(space: Workspace) {
 export function initialData(): Data {
   return {
     runs: [],
+    savedActions: [],
     active: '',
     spaces: [],
     currentSpace: '',
@@ -162,21 +191,24 @@ function validRun(run: Run) {
   );
 }
 
-// Upgrade in memory. Keep the v0.1/v0.2 snapshot intact for rollback.
+// Upgrade in memory. Keep earlier snapshots intact for rollback.
 export function load(storage?: Pick<Storage, 'getItem'>): { data: Data; error?: string } {
   try {
     const store = storage ?? localStorage;
     const current = store.getItem(storageKey);
-    const raw = current ?? store.getItem('flowspace.v1');
+    const recent = current ?? store.getItem('flowspace.v3');
+    const raw = recent ?? store.getItem('flowspace.v1');
     if (raw === null) return { data: initialData() };
     const data: Data = JSON.parse(raw);
-    if (current === null) {
+    if (current === null) data.savedActions = [];
+    if (recent === null) {
       data.spaces = [];
       data.currentSpace = '';
       data.resume = true;
       for (const run of data.runs) run.title = run.ticket!.title;
     }
     if (
+      !validActions(data.savedActions) ||
       !stringList(data.paths) ||
       !Array.isArray(data.spaces) ||
       !data.spaces.every(validSpace) ||

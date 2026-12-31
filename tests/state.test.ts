@@ -4,12 +4,20 @@ import {
   initialData,
   load,
   save,
+  saveAction,
   createWorkspace,
   removeWorkspace,
   changeTemplates,
 } from '../src/state.ts';
 import { adoptTask, checkState } from '../src/repositories.ts';
-import { complete, parseTicket, templates, startRun, type Run } from '../src/workflow.ts';
+import {
+  complete,
+  parseTicket,
+  templates,
+  startRun,
+  startPersonal,
+  type Run,
+} from '../src/workflow.ts';
 
 import { samplePaths } from '../src/adapters.ts';
 function example(): Run {
@@ -152,4 +160,57 @@ test('no deleted tasks are recreated on restart', () => {
   const data = { ...initialData(), runs: [], active: '' };
   save(data, store);
   assert.deepEqual(load(store).data, data);
+});
+
+test('upgrade v0.3 without touching earlier data or losing personal progress', () => {
+  const store = memoryStorage();
+  const space = createWorkspace('Privat');
+  const run = complete(startPersonal(templates[2], 'Jour fixe', 'Agenda'));
+  const original = {
+    ...initialData(),
+    savedActions: undefined,
+    spaces: [space],
+    currentSpace: space.id,
+    runs: [run],
+    active: run.id,
+    resume: false,
+  };
+  const snapshot = JSON.stringify(original);
+  store.setItem('flowspace.v3', snapshot);
+  store.setItem('flowspace.v1', '{');
+  const next = load(store);
+  assert.deepEqual(next, { data: { ...original, savedActions: initialData().savedActions } });
+  next.data.savedActions = saveAction([], {
+    kind: 'web',
+    label: 'Kalender',
+    url: 'https://example.org',
+  });
+  save(next.data, store);
+  assert.equal(store.getItem('flowspace.v3'), snapshot);
+  assert.deepEqual(load(store), next);
+  for (const bad of [
+    undefined,
+    [...next.data.savedActions, ...next.data.savedActions],
+    [{ id: 'bad', step: { kind: 'web', label: 'Test', url: 'file:///tmp' } }],
+  ]) {
+    store.setItem('flowspace.v4', JSON.stringify({ ...next.data, savedActions: bad }));
+    assert.ok(load(store).error);
+  }
+});
+
+test('saved actions have stable IDs and never change existing workflows or runs', () => {
+  const step = { kind: 'web' as const, label: ' Kalender ', url: 'https://example.org' };
+  const saved = saveAction([], step);
+  step.url = 'https://other.example.org';
+  assert.equal(saved[0].step.label, 'Kalender');
+  assert.throws(() => saveAction(saved, { ...step, label: 'kalender' }));
+  assert.throws(() => saveAction(saved, { ...step, label: 'Mail', url: 'file:///tmp' }));
+  const plan = { id: 'p', name: 'Plan', steps: [saved[0].step] };
+  const run = startPersonal(plan, '');
+  const changed = saveAction(saved, step, saved[0].id);
+  assert.equal(changed[0].id, saved[0].id);
+  assert.equal(changed[0].step.url, step.url);
+  changed.pop();
+  assert.equal(plan.steps[0].url, 'https://example.org');
+  assert.equal(run.workflow.steps[0].url, 'https://example.org');
 });
