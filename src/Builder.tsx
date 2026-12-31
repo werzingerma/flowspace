@@ -23,7 +23,8 @@ type Props = ActionLibrary & {
   initial?: Template;
   links?: WebLink[];
   scoped?: boolean;
-  onDirty?: (dirty: boolean) => void;
+  dirty: boolean;
+  onDirty: (dirty: boolean) => void;
   custom: Template[];
   change: (templates: Template[], saved?: Template) => void;
   launch: (id: string) => void;
@@ -35,24 +36,22 @@ export default function Builder({
   initial,
   links = [],
   scoped,
+  dirty,
   onDirty,
   ...library
 }: Props) {
   const [savingAction, chooseAction] = useState<Step>();
   const [draft, setDraft] = useState(() => initial ?? blank());
   const [drag, setDrag] = useState(-1);
-  const [dirty, flag] = useState(false);
   const builtIn = templates.some((t) => t.id === draft.id);
   const valid = !!draft.name.trim() && draft.steps.length > 0 && draft.steps.every(validStep);
   function replace(t: Template) {
     setDraft(t);
-    flag(false);
-    onDirty?.(false);
+    onDirty(false);
   }
   function edit(patch: Partial<Template>) {
     setDraft({ ...draft, ...patch });
-    flag(true);
-    onDirty?.(true);
+    onDirty(true);
   }
   function shift(i: number, j: number) {
     edit({ steps: move(draft.steps, i, j) });

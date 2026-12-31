@@ -102,6 +102,7 @@ export default function App() {
   function build(plan?: Template, sourceSpace?: Workspace) {
     navigate(() => {
       setDraft(plan);
+      flag(!!plan && !plan.id && !!plan.steps.length);
       reset((n) => n + 1);
       set((d) => ({
         ...d,
@@ -303,6 +304,7 @@ export default function App() {
             scoped={!!space}
             custom={data.custom}
             launch={launch}
+            dirty={dirty}
             onDirty={flag}
             change={(custom, saved) => {
               setDraft(saved);
