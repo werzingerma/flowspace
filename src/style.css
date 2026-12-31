@@ -765,3 +765,26 @@ header {
     max-width: 100%;
   }
 }
+.intro {
+  margin: 12px 0;
+}
+.timeFilters {
+  align-items: flex-end;
+  gap: 20px;
+}
+.timeFilters .choice {
+  padding: 10px 0;
+}
+.day {
+  max-width: 950px;
+  margin-top: 16px;
+}
+.day summary {
+  margin: 12px 0 0;
+  cursor: pointer;
+  color: var(--violet);
+  font-size: 13px;
+}
+.day details p {
+  margin: 9px 0;
+}

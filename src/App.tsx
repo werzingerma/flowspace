@@ -1,5 +1,6 @@
 import Builder from './Builder.tsx';
-import { Workflow } from 'lucide-react';
+import Timebook from './Timebook.tsx';
+import { Clock, Workflow } from 'lucide-react';
 import { useState, useEffect, type ReactNode } from 'react';
 import {
   LayoutDashboard,
@@ -44,7 +45,7 @@ export default function App() {
   const plans = [...templates, ...data.custom];
   const { layout, runs, active } = data;
   const run = runs.find((r) => r.id === active) ?? runs[0];
-  const preview = !desktop || run?.example;
+  const preview = !desktop || (page === 'Workspace' && run?.example);
   useEffect(() => {
     if (start.error) return;
     try {
@@ -152,6 +153,14 @@ export default function App() {
           <Workflow />
           Workflows
         </button>
+        <button
+          className={'menu ' + (page === 'Zeit' ? 'selected' : '')}
+          disabled={busy}
+          onClick={() => show('Zeit')}
+        >
+          <Clock />
+          Zeiterfassung
+        </button>
         <div className="rule" />
         <small className="eyebrow">Aufgaben</small>
         <div className="tasklist">
@@ -188,12 +197,17 @@ export default function App() {
           <ChevronRight />
           {page}
           <ChevronRight />
-          <strong>{run?.ticket.key ?? 'Übersicht'}</strong>
+          <strong>{page === 'Workspace' ? (run?.ticket.key ?? 'Übersicht') : 'Lokal'}</strong>
           <span className="spacer" />
           {preview && <span className="demo">Simulation · kein Git-Zugriff</span>}
         </div>
         {warning && <div className="warning">{warning}</div>}
-        {page === 'Workflows' ? (
+        {page === 'Zeit' ? (
+          <Timebook
+            paths={data.paths}
+            add={(path) => set((d) => ({ ...d, paths: [...new Set([...d.paths, path])] }))}
+          />
+        ) : page === 'Workflows' ? (
           <Builder
             custom={data.custom}
             change={(custom) => set({ ...data, custom })}
