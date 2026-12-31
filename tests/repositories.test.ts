@@ -59,9 +59,9 @@ test('adopt existing work with independent branch names and no checkout step', a
     run.workflow.steps.map((s) => s.kind),
     ['manual', 'check', 'review'],
   );
-  assert.throws(() => startRun(run.ticket, templates[0], paths, run.branches!));
+  assert.throws(() => startRun(run.ticket!, templates[0], paths, run.branches!));
   await assert.rejects(
-    adoptTask(run.ticket, paths, 'idea', async () => {
+    adoptTask(run.ticket!, paths, 'idea', async () => {
       throw Error('offline');
     }),
     /web.*offline/,

@@ -11,13 +11,20 @@ import {
   Monitor,
   FileCheck2,
   Pause,
+  Globe,
+  NotebookPen,
+  ClipboardCopy,
   type LucideIcon,
 } from 'lucide-react';
-import { complete, shortName, type StepKind, type Run } from './workflow.ts';
+import { openLink } from './links.ts';
+import { complete, labels, shortName, type StepKind, type Run } from './workflow.ts';
 import { inspect, perform, observe, checkDiffs, type Plan } from './adapters.ts';
 import { branchConflict, checkState, readRepositories, type Readings } from './repositories.ts';
 
 export const symbols: Record<StepKind, LucideIcon> = {
+  write: NotebookPen,
+  web: Globe,
+  copy: ClipboardCopy,
   prepare: GitBranch,
   editor: Monitor,
   manual: Pause,
@@ -25,6 +32,9 @@ export const symbols: Record<StepKind, LucideIcon> = {
   review: MessageSquareCode,
 };
 const actions: Record<StepKind, string> = {
+  write: 'Notizen übernehmen',
+  copy: 'In Zwischenablage kopieren',
+  web: 'Im Browser öffnen',
   prepare: 'Branch erstellen',
   editor: 'IDE öffnen',
   manual: 'Weiter im Workflow',
@@ -87,7 +97,10 @@ export function Execution({
   const info: Record<StepKind, string> = {
     prepare: 'Basis pro Repo prüfen. Bereits aktive Zielbranches werden weiterverwendet.',
     editor: editor + ' für die ausgewählten Ordner starten.',
-    manual: 'Die Aufgabe bleibt hier, bis du sie fortsetzt.',
+    manual: 'Bestätige diesen Schritt, wenn du fertig bist.',
+    write: 'Ergänze deine Notizen im Workspace. Sie bleiben für die nächsten Schritte erhalten.',
+    copy: 'Kopiert deine aktuellen Notizen. Du kannst sie danach in eine andere App einfügen.',
+    web: 'Öffnet den Link im Standardbrowser. In der Web-App arbeitest du selbst weiter.',
     check:
       'git diff --check für Index und Arbeitsverzeichnis. Unversionierte Dateien und CI-Prüfungen sind ausgenommen.',
     review: 'Text anpassen und in Git übernehmen. Commit und Push erfolgen manuell.',
@@ -104,6 +117,17 @@ export function Execution({
     setResults([]);
     const feedback: string[] = [];
     try {
+      if (!checking && current.kind === 'web') {
+        await openLink(current.url ?? '');
+        advance(current.label + ' · Link aufgerufen');
+        return;
+      }
+      if (!checking && (current.kind === 'write' || current.kind === 'copy')) {
+        if (!run.notes.trim()) throw Error('Bitte zuerst die Notizen ausfüllen.');
+        if (current.kind === 'copy') await navigator.clipboard.writeText(run.notes);
+        advance(current.label + (current.kind === 'copy' ? ' · Kopiert' : ' · Notizen übernommen'));
+        return;
+      }
       if (!checking && (current.kind === 'manual' || current.kind === 'review')) {
         // The editor can still change files while this window has focus.
         if (current.kind === 'review' && verification !== 'none') {
@@ -111,7 +135,7 @@ export function Execution({
           if (checkState(run, live) !== 'current')
             throw Error('Git-Stand geändert oder nicht verfügbar. Diffs erneut prüfen.');
         }
-        advance();
+        advance(current.kind === 'manual' ? current.label + ' · Manuell bestätigt' : undefined);
         return;
       }
       if (!checking && current.kind === 'prepare' && !plan) {
@@ -176,7 +200,11 @@ export function Execution({
                   {obsolete
                     ? checkLabel
                     : i < run.cursor
-                      ? 'Erledigt'
+                      ? kind === 'manual'
+                        ? 'Manuell bestätigt'
+                        : kind === 'web'
+                          ? 'Link aufgerufen'
+                          : 'Erledigt'
                       : kind === 'manual'
                         ? 'Manueller Schritt'
                         : kind === 'editor'
@@ -185,7 +213,7 @@ export function Execution({
                             ? run.paths.length + ' Repos'
                             : kind === 'check'
                               ? 'Git · Lokal'
-                              : 'Vorschlag prüfen'}
+                              : labels[kind]}
                 </small>
               </div>
             </li>
@@ -208,6 +236,7 @@ export function Execution({
             <small className="eyebrow">Aktueller Schritt</small>
             <h3>{current.label}</h3>
             <p>{info[current.kind]}</p>
+            {current.kind === 'web' && <code>{current.url}</code>}
             {current.kind === 'prepare' && plan && (
               <>
                 {Object.entries(plan).map(([path, status]) => (
@@ -260,7 +289,7 @@ export function Execution({
           <>
             <CircleCheck className="green" />
             <h3>Workflow abgeschlossen</h3>
-            <p>Die Aufgabe bleibt in deinem Workspace gespeichert.</p>
+            <p>Du findest diesen Durchlauf im Verlauf.</p>
           </>
         )}
         {error && (

@@ -6,6 +6,9 @@ import {
   move,
   parseTicket,
   startRun,
+  startPersonal,
+  isDevelopment,
+  validStep,
   suggestBranch,
   templates,
   validBranch,
@@ -54,6 +57,24 @@ test('require repositories for local actions only', () => {
     0,
   );
 });
+test('a personal run accepts arbitrary notes without ticket parsing or Git state', () => {
+  const source = structuredClone(templates.find((t) => t.id === 'meeting')!);
+  const link = 'https://calendar.example.org/termine/planung';
+  const run = startPersonal(source, 'Kundenrunde', link);
+  source.steps[0].label = 'changed';
+  assert.equal(run.title, 'Kundenrunde');
+  assert.equal(run.notes, link);
+  assert.equal(run.ticket, undefined);
+  assert.equal(run.message, '');
+  assert.deepEqual(run.paths, []);
+  assert.notEqual(run.workflow.steps[0].label, 'changed');
+  assert.equal(startPersonal(source, '').title, source.name);
+  assert.equal(isDevelopment(source), false);
+  assert.throws(() => startPersonal(templates[0], ''));
+  assert.equal(validStep({ kind: 'web', label: 'Kalender', url: link }), true);
+  assert.equal(validStep({ kind: 'web', label: 'Kalender', url: 'file:///tmp' }), false);
+});
+
 test('moves a step without changing the source order', () => {
   const input = ['a', 'b', 'c'];
   assert.deepEqual(move(input, 2, 0), ['c', 'a', 'b']);

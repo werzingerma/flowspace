@@ -4,6 +4,8 @@ import { desktop, lookup, pickRepo, existingStatus } from './adapters.ts';
 import { adoptTask } from './repositories.ts';
 import {
   parseTicket,
+  isDevelopment,
+  startPersonal,
   suggestBranch,
   validBranch,
   matchRepo,
@@ -36,8 +38,9 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
   const [error, setError] = useState('');
   let ticket: Ticket | undefined;
   let invalid = '';
+  const dev = existing || isDevelopment(plan);
   try {
-    ticket = parseTicket(source);
+    if (dev) ticket = parseTicket(source);
   } catch (e) {
     if (source) invalid = String(e);
   }
@@ -45,7 +48,9 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
   const target = branch || (resolved ? suggestBranch(resolved) : '');
   const needs = existing || requiresRepo(plan);
   const ready =
-    !!resolved && !busy && (!needs || (selected.length > 0 && (existing || validBranch(target))));
+    !busy &&
+    (!dev || !!resolved) &&
+    (!needs || (selected.length > 0 && (existing || validBranch(target))));
   async function collect(action: () => Promise<void>) {
     setBusy(true);
     setError('');
@@ -63,10 +68,15 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
         className="modal"
         role="dialog"
         aria-modal
-        aria-label="Neue Aufgabe"
+        aria-label="Workflow starten"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!resolved || !ready) return;
+          if (!ready) return;
+          if (!dev) {
+            start(startPersonal(plan, title, source));
+            return;
+          }
+          if (!resolved) return;
           if (existing) {
             void collect(async () =>
               start(await adoptTask(resolved, selected, editor, existingStatus)),
@@ -75,7 +85,7 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
         }}
       >
         <header>
-          <h2>Neue Aufgabe</h2>
+          <h2>Workflow starten</h2>
           <button
             type="button"
             className="icon"
@@ -86,30 +96,32 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
             <X />
           </button>
         </header>
-        <div className="task-mode" role="group" aria-label="Arbeitsstand">
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={!existing}
-            onClick={() => {
-              setExisting(false);
-              setError('');
-            }}
-          >
-            Neu starten
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={existing}
-            onClick={() => {
-              setExisting(true);
-              setError('');
-            }}
-          >
-            Laufende Arbeit
-          </button>
-        </div>
+        {dev && (
+          <div className="task-mode" role="group" aria-label="Arbeitsstand">
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={!existing}
+              onClick={() => {
+                setExisting(false);
+                setError('');
+              }}
+            >
+              Neu starten
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={existing}
+              onClick={() => {
+                setExisting(true);
+                setError('');
+              }}
+            >
+              Laufende Arbeit
+            </button>
+          </div>
+        )}
         {existing ? (
           <p>
             Übernimmt die aktiven Branches der ausgewählten Repos. Dateien und Branches bleiben
@@ -127,29 +139,51 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
             </select>
           </label>
         )}
-        <label>
-          Ticket-Link oder Text
-          <textarea
-            autoFocus
-            required
-            disabled={busy}
-            placeholder="PROJ-142 Token-Refresh implementieren"
-            value={source}
-            onChange={(e) => {
-              const value = e.target.value;
-              setSource(value);
-              setTitle('');
-              setError('');
-              setBranch('');
-              if (existing) return;
-              try {
-                setSelected(matchRepo(paths, parseTicket(value)));
-              } catch {
-                setSelected([]);
-              }
-            }}
-          />
-        </label>
+        {!dev ? (
+          <>
+            <label>
+              Name des Durchlaufs
+              <input
+                autoFocus
+                placeholder={plan.name}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+            <label>
+              Notizen (optional)
+              <textarea
+                placeholder="Text, Links oder offene Fragen"
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+              />
+            </label>
+          </>
+        ) : (
+          <label>
+            Titel oder Ticket-Link
+            <textarea
+              autoFocus
+              required
+              disabled={busy}
+              placeholder="PROJ-142 Token-Refresh implementieren"
+              value={source}
+              onChange={(e) => {
+                const value = e.target.value;
+                setSource(value);
+                setTitle('');
+                setError('');
+                setBranch('');
+                if (existing) return;
+                try {
+                  setSelected(matchRepo(paths, parseTicket(value)));
+                } catch {
+                  setSelected([]);
+                }
+              }}
+            />
+          </label>
+        )}
         {ticket?.repo && (
           <button
             type="button"
@@ -249,7 +283,7 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
           </p>
         )}
         <button className="primary" disabled={!ready}>
-          {existing ? (busy ? 'Wird geladen …' : 'Arbeit übernehmen') : 'Aufgabe anlegen'}
+          {existing ? (busy ? 'Wird geladen …' : 'Arbeit übernehmen') : 'Workflow starten'}
         </button>
       </form>
     </div>

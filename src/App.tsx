@@ -44,8 +44,15 @@ export default function App() {
   const [compact, collapse] = useState(false);
   const [drag, setDrag] = useState(-1);
   const plans = [...templates, ...data.custom];
-  const { layout, runs, active } = data;
+  const { runs, active } = data;
   const run = runs.find((r) => r.id === active);
+  const layout = data.layout.filter((key) =>
+    key === 'ticket'
+      ? run?.ticket && run.ticket.key !== 'TASK'
+      : key === 'repos'
+        ? run?.paths.length
+        : true,
+  );
   const git = useRepositories(page === 'Workspace' ? run : undefined, busy);
   const hint = run ? resumeHint(run, git.readings) : undefined;
   const preview = !desktop || (page === 'Workspace' && run?.example);
@@ -66,12 +73,17 @@ export default function App() {
     }));
   }
   function shift(i: number, j: number) {
-    set({ ...data, layout: move(layout, i, j) });
+    const sorted = move(layout, i, j);
+    set({
+      ...data,
+      layout: data.layout.map((key) => (layout.includes(key) ? sorted.shift()! : key)),
+    });
   }
   function widget(key: Widget): ReactNode {
     if (!run) return null;
     switch (key) {
       case 'ticket':
+        if (!run.ticket) return null;
         return (
           <>
             <span className="key">{run.ticket.key}</span>
@@ -155,7 +167,9 @@ export default function App() {
             <button
               key={r.id}
               disabled={busy}
-              className={'menu task ' + (page === 'Workspace' && r.id === run?.id ? 'selected' : '')}
+              className={
+                'menu task ' + (page === 'Workspace' && r.id === run?.id ? 'selected' : '')
+              }
               onClick={() => {
                 show('Workspace');
                 set({ ...data, active: r.id });
@@ -163,8 +177,8 @@ export default function App() {
             >
               <ListChecks />
               <span>
-                {r.ticket.key} {r.example ? ' · Beispiel' : ''}
-                <small>{r.ticket.title}</small>
+                {r.ticket?.key ?? r.workflow.name} {r.example ? ' · Beispiel' : ''}
+                <small>{r.title}</small>
               </span>
             </button>
           ))}
@@ -184,7 +198,7 @@ export default function App() {
           <ChevronRight />
           {page}
           <ChevronRight />
-          <strong>{page === 'Workspace' ? (run?.ticket.key ?? 'Übersicht') : 'Lokal'}</strong>
+          <strong>{page === 'Workspace' ? (run?.title ?? 'Übersicht') : 'Lokal'}</strong>
           <span className="spacer" />
           {preview && <span className="demo">Simulation · kein Git-Zugriff</span>}
         </div>
@@ -213,9 +227,7 @@ export default function App() {
                         ? 'Wartet auf dich'
                         : 'Workflow aktiv'}
                   </span>
-                  <h1>
-                    {run.workflow.name} <em>/</em> {run.ticket.key}
-                  </h1>
+                  <h1>{run.title}</h1>
                 </div>
                 <button
                   className="icon"

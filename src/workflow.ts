@@ -1,10 +1,14 @@
-export type StepKind = 'prepare' | 'editor' | 'manual' | 'check' | 'review';
-export type Step = { kind: StepKind; label: string };
+import { webUrl } from './links.ts';
+
+export type StepKind =
+  'write' | 'copy' | 'web' | 'prepare' | 'editor' | 'manual' | 'check' | 'review';
+export type Step = { kind: StepKind; label: string; url?: string };
 export type Template = { id: string; name: string; steps: Step[] };
 export type Ticket = { key: string; title: string; source?: string; repo?: string };
 export type Run = {
   id: string;
-  ticket: Ticket;
+  title: string;
+  ticket?: Ticket;
   branch: string;
   branches?: Record<string, string>;
   paths: string[];
@@ -19,19 +23,22 @@ export type Run = {
   workspaceId?: string;
 };
 export const labels: Record<StepKind, string> = {
+  write: 'Notizen erfassen',
+  web: 'Web-App öffnen',
+  copy: 'Notizen kopieren',
   prepare: 'Branch erstellen',
   editor: 'IDE öffnen',
-  manual: 'Entwicklung',
+  manual: 'Manueller Schritt',
   check: 'Git-Diffs prüfen',
   review: 'Commit vorbereiten',
 };
 export const templates: Template[] = [
   {
     id: 'dev',
-    name: 'Ticket bearbeiten',
+    name: 'Feature entwickeln',
     steps: (['prepare', 'editor', 'manual', 'check', 'review'] as const).map((kind) => ({
       kind,
-      label: labels[kind],
+      label: kind === 'manual' ? 'Entwicklung' : labels[kind],
     })),
   },
   {
@@ -43,7 +50,56 @@ export const templates: Template[] = [
       { kind: 'review', label: 'Commit vorbereiten' },
     ],
   },
+  {
+    id: 'meeting',
+    name: 'Besprechung vorbereiten',
+    steps: [
+      { kind: 'write', label: 'Themen und offene Fragen sammeln' },
+      { kind: 'manual', label: 'Agenda prüfen' },
+      { kind: 'copy', label: 'Agenda für die Einladung kopieren' },
+    ],
+  },
+  {
+    id: 'handoff',
+    name: 'Übergabe planen',
+    steps: [
+      { kind: 'manual', label: 'Aktuellen Stand prüfen' },
+      { kind: 'write', label: 'Ergebnisse und nächste Schritte festhalten' },
+      { kind: 'copy', label: 'Übergabe in die Zwischenablage kopieren' },
+    ],
+  },
 ];
+
+export function validStep(step: Step) {
+  return (
+    typeof step.kind === 'string' &&
+    Object.hasOwn(labels, step.kind) &&
+    typeof step.label === 'string' &&
+    !!step.label.trim() &&
+    (step.kind !== 'web' || (typeof step.url === 'string' && !!webUrl(step.url)))
+  );
+}
+
+export function startPersonal(workflow: Template, title: string, notes = ''): Run {
+  if (isDevelopment(workflow) || !workflow.steps.length || !workflow.steps.every(validStep))
+    throw Error('Bitte die Workflow-Schritte prüfen.');
+  return {
+    id: crypto.randomUUID(),
+    title: title.trim() || workflow.name,
+    workflow: structuredClone(workflow),
+    notes,
+    cursor: 0,
+    events: ['Workflow gestartet'],
+    paths: [],
+    branch: '',
+    message: '',
+    editor: 'code',
+  };
+}
+
+export function isDevelopment(template: Template) {
+  return requiresRepo(template) || template.steps.some((step) => step.kind === 'review');
+}
 
 export function parseTicket(input: string): Ticket {
   const source = input.trim();
@@ -102,8 +158,8 @@ export function startRun(
   paths: string[],
   branch: string | Record<string, string>,
   editor: Run['editor'] = 'code',
-): Run {
-  if (!ticket.title.trim() || !workflow.steps.length || workflow.steps.some((s) => !s.label.trim()))
+): Run & { ticket: Ticket } {
+  if (!ticket.title.trim() || !workflow.steps.length || !workflow.steps.every(validStep))
     throw Error('Aufgabe und Workflow prüfen.');
   // Imported refs come directly from Git. They are only compared, never created.
   const usable =
@@ -115,6 +171,7 @@ export function startRun(
     throw Error('Bitte Repo auswählen und gültigen Branch angeben.');
   return {
     id: crypto.randomUUID(),
+    title: ticket.title,
     ticket: { ...ticket },
     workflow: structuredClone(workflow),
     paths: [...new Set(paths)],
@@ -123,7 +180,7 @@ export function startRun(
     ...(typeof branch === 'string' ? {} : { branches: { ...branch } }),
     cursor: 0,
     notes: '',
-    events: ['Aufgabe angelegt'],
+    events: ['Workflow gestartet'],
     message:
       'feat: ' +
       ticket.title.split('\n')[0] +

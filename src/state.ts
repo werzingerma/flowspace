@@ -1,5 +1,5 @@
 import { desktop, samplePaths } from './adapters.ts';
-import { labels, type Template, type Run } from './workflow.ts';
+import { validStep, type Template, type Run } from './workflow.ts';
 
 import { webUrl, type WebLink } from './links.ts';
 
@@ -114,9 +114,7 @@ function validTemplate(template: Template) {
     typeof template.name === 'string' &&
     Array.isArray(template.steps) &&
     template.steps.length > 0 &&
-    template.steps.every(
-      (step) => Object.hasOwn(labels, step.kind) && typeof step.label === 'string',
-    )
+    template.steps.every(validStep)
   );
 }
 
@@ -126,15 +124,18 @@ function validRun(run: Run) {
   if (!Number.isInteger(run.cursor) || run.cursor < 0 || run.cursor > run.workflow.steps.length)
     return false;
   if (
-    ![run.id, run.branch, run.ticket.key, run.ticket.title, run.message, run.notes].every(
+    ![run.id, run.branch, run.title, run.message, run.notes].every(
       (field) => typeof field === 'string',
     )
   )
     return false;
   if (
-    ![run.ticket.source, run.ticket.repo].every(
-      (field) => field === undefined || typeof field === 'string',
-    )
+    run.ticket !== undefined &&
+    (typeof run.ticket.key !== 'string' ||
+      typeof run.ticket.title !== 'string' ||
+      ![run.ticket.source, run.ticket.repo].every(
+        (field) => field === undefined || typeof field === 'string',
+      ))
   )
     return false;
   if (run.workspaceId !== undefined && typeof run.workspaceId !== 'string') return false;
@@ -164,6 +165,7 @@ export function load(storage?: Pick<Storage, 'getItem'>): { data: Data; error?: 
       data.spaces = [];
       data.currentSpace = '';
       data.resume = true;
+      for (const run of data.runs) run.title = run.ticket!.title;
     }
     if (
       !stringList(data.paths) ||

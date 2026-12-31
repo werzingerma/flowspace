@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, Save, Trash2, Play } from 'lucide-react';
-import { labels, move, templates, type Template, type StepKind } from './workflow.ts';
+import { webUrl } from './links.ts';
+import { validStep, labels, move, templates, type Template, type StepKind } from './workflow.ts';
 import { symbols } from './Execution.tsx';
 
 const blank = (): Template => ({ id: '', name: '', steps: [] });
@@ -14,8 +15,7 @@ export default function Builder({ custom, change, launch }: Props) {
   const [drag, setDrag] = useState(-1);
   const [dirty, flag] = useState(false);
   const builtIn = templates.some((t) => t.id === draft.id);
-  const valid =
-    !!draft.name.trim() && draft.steps.length > 0 && draft.steps.every((s) => s.label.trim());
+  const valid = !!draft.name.trim() && draft.steps.length > 0 && draft.steps.every(validStep);
   function replace(t: Template) {
     setDraft(t);
     flag(false);
@@ -153,6 +153,27 @@ export default function Builder({ custom, change, launch }: Props) {
                         })
                       }
                     />
+                  )}
+                  {!builtIn && step.kind === 'web' && (
+                    <>
+                      <input
+                        aria-label={'Web-Adresse für Schritt ' + (i + 1)}
+                        type="url"
+                        required
+                        placeholder="https://…"
+                        value={step.url ?? ''}
+                        onChange={(e) =>
+                          edit({
+                            steps: draft.steps.map((s, k) =>
+                              k === i ? { ...s, url: e.target.value } : s,
+                            ),
+                          })
+                        }
+                      />
+                      {!webUrl(step.url ?? '') && (
+                        <small className="warn">HTTPS-Link ohne Zugangsdaten eingeben.</small>
+                      )}
+                    </>
                   )}
                 </div>
                 {!builtIn && (
