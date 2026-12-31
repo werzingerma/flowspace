@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Plus, Search, Pencil, Play, Workflow } from 'lucide-react';
 import {
   simulatedInBrowser,
@@ -36,6 +36,14 @@ const tints: Record<AppId, string> = {
 };
 
 export default function Integrations({ spaces, build, launch, openSpace, ...library }: Props) {
+  const [changed, highlight] = useState('');
+  const updated = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!changed) return;
+    updated.current?.focus({ preventScroll: true });
+    updated.current?.scrollIntoView({ block: 'nearest' });
+    highlight('');
+  }, [changed]);
   const [query, search] = useState('');
   const [editing, edit] = useState<{ step: Step; id?: string }>();
   const matches = (...values: string[]) =>
@@ -96,6 +104,7 @@ export default function Integrations({ spaces, build, launch, openSpace, ...libr
               return (
                 <div key={id} className="item saved-action">
                   <button
+                    ref={changed === step.label ? updated : undefined}
                     className="item-main"
                     aria-label={step.label + ' bearbeiten'}
                     onClick={() => edit({ id, step })}
@@ -207,6 +216,13 @@ export default function Integrations({ spaces, build, launch, openSpace, ...libr
       {editing && (
         <ActionDialog
           {...library}
+          changeActions={(next, savedName) => {
+            library.changeActions(next);
+            if (savedName) {
+              search('');
+              highlight(savedName);
+            }
+          }}
           initial={editing}
           startWith={startWith}
           close={() => edit(undefined)}

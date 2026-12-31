@@ -128,3 +128,31 @@
     grid-column: 1/-1;
   }
 }
+
+.hub .modal h2 {
+  margin: 0;
+}
+.saved-action .item-main:focus-visible {
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.builder .stepLabel strong,
+.execution li strong {
+  overflow-wrap: anywhere;
+}
+.execution li > div {
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .node {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto auto auto;
+  }
+  .node .stepLabel {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .node .stepLabel + button {
+    grid-column: 4;
+  }
+}

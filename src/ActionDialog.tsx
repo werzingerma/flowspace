@@ -8,7 +8,7 @@ import ActionFields from './ActionFields.tsx';
 
 export type ActionLibrary = {
   savedActions: SavedAction[];
-  changeActions: (next: SavedAction[]) => void;
+  changeActions: (next: SavedAction[], savedName?: string) => void;
 };
 
 export function ActionDialog({
@@ -58,7 +58,7 @@ export function ActionDialog({
         onSubmit={(event) => {
           event.preventDefault();
           if (valid && !duplicate) {
-            changeActions(saveAction(savedActions, step, id));
+            changeActions(saveAction(savedActions, step, id), step.label.trim());
             close();
           }
         }}

@@ -1,4 +1,4 @@
-import { actionDescription, actions } from './actions.ts';
+import { actionDescription, actions, apps } from './actions.ts';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { symbols } from './symbols.ts';
 import { executeStep, renderNotes } from './execute.ts';
-import { complete, shortName, type Run } from './workflow.ts';
+import { complete, shortName, type Run, type Step } from './workflow.ts';
 import { desktop, type Plan } from './adapters.ts';
 import { branchConflict, checkState, type Readings } from './repositories.ts';
 
@@ -67,6 +67,19 @@ export function Execution({
     : verification === 'stale'
       ? 'Veraltet'
       : 'Stand ungeprüft';
+  function stepInfo({ kind, label }: Step, index: number) {
+    if (index < run.cursor) {
+      if (kind === 'manual') return 'Manuell bestätigt';
+      if (kind === 'web') return 'Link aufgerufen';
+      return 'Erledigt';
+    }
+    if (kind === 'editor') return editor;
+    if (kind === 'prepare') return run.paths.length + ' Repos';
+    if (kind === 'check') return 'Git · Lokal';
+    const action = actions[kind];
+    return label === action.label ? apps[action.app].name : action.label;
+  }
+
   function advance(message?: string) {
     const next = complete(run, message);
     update({ cursor: next.cursor, events: next.events });
@@ -117,25 +130,7 @@ export function Execution({
               <span>{obsolete ? <AlertTriangle /> : i < run.cursor ? <Check /> : <Icon />}</span>
               <div>
                 <strong>{label}</strong>
-                <small>
-                  {obsolete
-                    ? checkLabel
-                    : i < run.cursor
-                      ? kind === 'manual'
-                        ? 'Manuell bestätigt'
-                        : kind === 'web'
-                          ? 'Link aufgerufen'
-                          : 'Erledigt'
-                      : kind === 'manual'
-                        ? 'Manueller Schritt'
-                        : kind === 'editor'
-                          ? editor
-                          : kind === 'prepare'
-                            ? run.paths.length + ' Repos'
-                            : kind === 'check'
-                              ? 'Git · Lokal'
-                              : actions[kind].label}
-                </small>
+                <small>{obsolete ? checkLabel : stepInfo(steps[i], i)}</small>
               </div>
             </li>
           );
