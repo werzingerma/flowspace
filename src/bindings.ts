@@ -92,12 +92,18 @@ export function validOutputs(run: Run) {
   } = run;
   if (outputs !== undefined && (!outputs || typeof outputs !== 'object' || Array.isArray(outputs)))
     return false;
-  if (steps.some((s) => s.kind === 'approve' && !s.id)) return false;
+  if (
+    steps.some(
+      (s) =>
+        (s.kind === 'approve' || s.kind === 'mail' || actions[s.kind].panel === 'source') && !s.id,
+    )
+  )
+    return false;
   const past = steps.slice(0, cursor);
   if (
     past.some(
       (s) =>
-        s.kind === 'approve' &&
+        (s.kind === 'approve' || actions[s.kind].panel === 'source') &&
         (!s.id ||
           !Object.hasOwn(outputs ?? {}, s.id) ||
           typeof outputs?.[s.id] !== 'string' ||

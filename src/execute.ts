@@ -129,6 +129,8 @@ export async function executeStep(
           )
             throw Error('Bitte den Commit-Vorschlag für die nächsten Schritte ausfüllen.');
           return done(step.label, outputPatch(run, run.message));
+        case 'mail':
+          throw Error('Bitte die Übergabe an die Mail-App bestätigen.');
         case 'import':
         case 'release':
           throw Error('Bitte zuerst die Vorschau prüfen und übernehmen.');

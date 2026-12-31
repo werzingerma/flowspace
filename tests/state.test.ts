@@ -305,3 +305,33 @@ test('upgrade v0.5 without losing an unfinished approval, its inputs or pinned a
   store.setItem('flowspace.v6', '{');
   assert.ok(load(store).error);
 });
+
+test('keep unfinished mail headers only with the current step, separate from the saved action', () => {
+  const store = memoryStorage();
+  const plan = {
+    id: 'a',
+    name: 'Mail',
+    steps: [{ kind: 'mail' as const, label: 'Entwurf', recipient: '', subject: '' }],
+  };
+  const run = startPersonal(plan, 'Anfrage', 'Text');
+  const draft = {
+    kind: 'mail' as const,
+    stepId: run.workflow.steps[0].id!,
+    recipient: 'first@',
+    subject: 'Offen',
+  };
+  const data = { ...initialData(), runs: [{ ...run, form: draft }] };
+  save(data, store);
+  assert.deepEqual(load(store), { data });
+  assert.equal(plan.steps[0].recipient, '');
+  for (const form of [
+    { ...draft, stepId: 'wrong' },
+    { ...draft, subject: [] },
+    { ...draft, kind: 'other' },
+  ]) {
+    store.setItem('flowspace.v6', JSON.stringify({ ...data, runs: [{ ...run, form }] }));
+    assert.ok(load(store).error);
+  }
+  save({ ...data, runs: [{ ...run, form: draft, cursor: 1 }] }, store);
+  assert.ok(load(store).error);
+});

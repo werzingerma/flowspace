@@ -1,3 +1,4 @@
+import { validForm } from './handoff.ts';
 import { validRevision } from './approval.ts';
 import { desktop, samplePaths } from './adapters.ts';
 import { validStep, type Template, type Run } from './workflow.ts';
@@ -179,6 +180,7 @@ function validRun(run: Run) {
     !validTemplate(run.workflow) ||
     !validOutputs(run) ||
     !validRevision(run) ||
+    !validForm(run) ||
     !stringList(run.paths) ||
     !stringList(run.events)
   )

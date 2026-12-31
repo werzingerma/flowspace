@@ -12,12 +12,14 @@ import {
   ClipboardCopy,
   FileDown,
   FileUp,
+  Mail,
   PackageOpen,
   TextQuote,
   type LucideIcon,
 } from 'lucide-react';
 export const symbols: Record<StepKind, LucideIcon> = {
   write: NotebookPen,
+  mail: Mail,
   import: FileUp,
   release: PackageOpen,
   export: FileDown,

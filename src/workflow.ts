@@ -14,6 +14,7 @@ export type Run = {
   workflow: Template;
   cursor: number;
   notes: string;
+  form?: import('./handoff.ts').FormDraft;
   revision?: import('./approval.ts').Revision;
   outputs?: Record<string, string>;
   checked?: Record<string, string>;

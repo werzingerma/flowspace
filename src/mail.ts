@@ -1,5 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
-import { desktop } from './adapters.ts';
+import { invoke, isTauri } from '@tauri-apps/api/core';
 
 export type Mail = { recipient: string; subject: string; body: string };
 
@@ -33,6 +32,6 @@ export function mailLink({ recipient, subject, body }: Mail) {
 
 export async function composeMail(draft: Mail) {
   const link = mailLink(draft);
-  if (desktop) await invoke('compose_mail', draft);
+  if (isTauri()) await invoke('compose_mail', draft);
   else window.location.href = link;
 }

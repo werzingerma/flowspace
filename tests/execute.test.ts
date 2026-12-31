@@ -239,3 +239,11 @@ test('external text sources stop before reading anything and require preview acc
   assert.ok(validStep({ ...createStep('release'), repository: 'cli/cli' }));
   assert.equal(validStep({ ...createStep('release'), repository: 'a/b?secret' }), false);
 });
+
+test('an email action never opens a client on launch or through the generic step button', async () => {
+  const run = personal(createStep('mail'));
+  assert.equal(advanceLocal(run).cursor, 0);
+  assert.equal((await executeStep(run, {})).status, 'failed');
+  assert.equal(validStep({ ...createStep('mail'), subject: 'x\nBcc: other' }), false);
+  assert.equal(validStep({ ...createStep('mail'), recipient: 'a@example.org?cc=x' }), false);
+});

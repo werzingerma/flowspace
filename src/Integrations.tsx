@@ -30,6 +30,7 @@ const tints: Record<AppId, string> = {
   clipboard: 'gold',
   files: 'rose',
   flowspace: 'violet',
+  mail: 'sky',
   github: 'violet',
   git: 'gold',
   editor: 'sky',

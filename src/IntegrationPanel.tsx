@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { inputText, sourceName } from './bindings.ts';
 import { actions, apps } from './actions.ts';
 import { symbols } from './symbols.ts';
 import { complete, type Run } from './workflow.ts';
@@ -28,9 +29,35 @@ export function usePanel({ run, update, busy, setBusy }: PanelProps) {
   }
   function finish(detail: string, patch: Partial<Run> = {}) {
     const { cursor, events } = complete(run, step.label + ' · ' + detail);
-    update({ ...patch, cursor, events });
+    update({ ...patch, cursor, events, form: undefined });
   }
   return { step, error, clear: () => setError(''), attempt, finish };
+}
+
+export function TextPreview({
+  run,
+  label,
+  children,
+}: {
+  run: Run;
+  label: string;
+  children?: ReactNode;
+}) {
+  const steps = run.workflow.steps;
+  return (
+    <div className="preview-text">
+      <div className="between">
+        <div>
+          <strong>{label}</strong>
+          <small>{sourceName(steps, steps[run.cursor])}</small>
+        </div>
+        {children}
+      </div>
+      <pre className="action-preview" aria-label={label}>
+        {inputText(run) || 'Noch kein Text'}
+      </pre>
+    </div>
+  );
 }
 
 export function IntegrationPanel({

@@ -1,3 +1,4 @@
+import { validRecipient } from './mail.ts';
 import { validRepo } from './sources.ts';
 import { webUrl } from './links.ts';
 
@@ -26,6 +27,11 @@ export const apps = {
   files: {
     name: 'Dateien',
     description: 'Lies lokale Textdateien ein oder sichere Ergebnisse als Markdown und Text.',
+    group: 'personal',
+  },
+  mail: {
+    name: 'E-Mail',
+    description: 'Öffne einen Entwurf mit deinem Text in der Mail-App.',
     group: 'personal',
   },
   flowspace: {
@@ -58,6 +64,22 @@ export type AppId = keyof typeof apps;
 export const appIds = Object.keys(apps) as AppId[];
 
 export const fields = {
+  recipient: {
+    label: 'Empfänger (optional)',
+    placeholder: 'team@example.org',
+    initial: '',
+    error: 'Eine einzelne E-Mail-Adresse eingeben oder das Feld leer lassen.',
+    hint: 'Du kannst den Empfänger auch erst im Durchlauf wählen.',
+    valid: validRecipient,
+  },
+  subject: {
+    label: 'Betreff (optional)',
+    placeholder: 'Titel des Durchlaufs',
+    initial: '',
+    error: 'Bitte einen einzeiligen Betreff eingeben.',
+    hint: 'Leer lassen, um den Titel des Durchlaufs zu verwenden.',
+    valid: (text: string) => !text || (!!text.trim() && !/\p{Cc}/u.test(text)),
+  },
   repository: {
     label: 'GitHub-Repository (optional)',
     placeholder: 'cli/cli',
@@ -108,6 +130,7 @@ export const access = {
   clipboard: { label: 'Zwischenablage ersetzen', simulated: false },
   readFile: { label: 'Ausgewählte Datei lokal lesen', simulated: false },
   github: { label: 'Projektname an api.github.com senden', simulated: false },
+  mail: { label: 'Entwurf an Mail-App übergeben', simulated: false },
   file: { label: 'Neue Datei im Speicherdialog', simulated: false },
   readGit: { label: 'Freigegebene Repositories lesen', simulated: true },
   writeGit: { label: 'Lokalen Branch anlegen und aktivieren', simulated: true },
@@ -127,7 +150,7 @@ export function accessLabel(kind: StepKind, desktop: boolean) {
 }
 
 type Action = {
-  panel?: 'source' | 'approval' | 'report';
+  panel?: 'mail' | 'source' | 'approval' | 'report';
   textInput?: boolean;
   textOutput?: string;
   access: keyof typeof access;
@@ -170,6 +193,20 @@ const definitions = {
       'Prüfe den neuen Text. Erst mit deiner Bestätigung wird er in die Notizen übernommen.',
     context: 'personal',
     fields: ['pattern'],
+  },
+  mail: {
+    panel: 'mail',
+    textInput: true,
+    access: 'mail',
+    app: 'mail',
+    label: 'E-Mail vorbereiten',
+    button: 'Mail-App öffnen',
+    input: 'Text, Betreff und optionaler Empfänger',
+    output: 'Entwurf in deiner Mail-App',
+    description:
+      'Prüfe die Nachricht vor der Übergabe. Für lange Texte kannst du die Kopierfunktion verwenden. Flowspace versendet keine E-Mails.',
+    context: 'personal',
+    fields: ['recipient', 'subject'],
   },
   import: {
     panel: 'source',
