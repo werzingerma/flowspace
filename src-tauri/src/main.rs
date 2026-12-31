@@ -169,6 +169,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             links::open_link,
             mail::compose_mail,
             export::export_notes,
+            export::export_calendar,
             pick_repo,
             inspect,
             observe,

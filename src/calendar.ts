@@ -43,7 +43,7 @@ export function schedule({ title, startsAt, minutes, place }: Appointment) {
 }
 
 function escapeText(text: string) {
-  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text))
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text))
     throw Error('Entferne ungültige Steuerzeichen aus dem Text.');
   return text.replace(/[\\,;]/g, (c) => '\\' + c).replace(/\r\n?|\n/g, '\\n');
 }

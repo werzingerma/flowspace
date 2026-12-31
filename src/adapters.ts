@@ -83,8 +83,17 @@ export async function exportNotes(
     const saved = await invoke<boolean>('export_notes', { filename, notes });
     return saved ? 'saved' : 'cancelled';
   }
+  return download(filename, notes, 'text/plain');
+}
+export async function exportCalendar(content: string): Promise<'saved' | 'download' | 'cancelled'> {
+  if (desktop)
+    return (await invoke<boolean>('export_calendar', { content })) ? 'saved' : 'cancelled';
+  return download('Termin.ics', content, 'text/calendar');
+}
+
+function download(filename: string, notes: string, mime: string): 'download' {
   const link = document.createElement('a');
-  const url = URL.createObjectURL(new Blob([notes], { type: 'text/plain;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([notes], { type: mime + ';charset=utf-8' }));
   try {
     link.href = url;
     link.download = filename;
