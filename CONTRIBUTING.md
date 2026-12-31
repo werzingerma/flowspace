@@ -1,0 +1,35 @@
+# Contributing to Flowspace
+
+Start with the [product requirements](docs/PRD.md) and [architecture](docs/architecture.md).
+Follow the [setup instructions](README.md) to run the preview or desktop build.
+
+## Small, reviewable changes
+
+Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
+Describe one user-visible outcome or maintenance change per commit.
+
+- `feat(builder): duplicate a saved workflow`
+- `fix(git): reject a stale branch preview`
+- `test(activity): cover local daylight saving boundaries`
+
+Keep credentials, personal paths and raw customer tickets out of examples,
+screenshots, fixtures and logs. New native actions need explicit inputs, a
+description of side effects, a failure path and tests against disposable data.
+
+## Before opening a pull request
+
+1. Run `npm run format`, `npm test` and `npm run check`.
+2. Run `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` and
+   `cargo test --locked --manifest-path src-tauri/Cargo.toml` for desktop changes.
+3. Include the OS, affected view, steps to reproduce and observed result.
+   Mention whether the check used a simulation or a real clone.
+
+## Manual smoke test
+
+| Path | Expected result |
+| --- | --- |
+| Start a task with two demo repos, change the layout and reload during development | Both repos, the current step, notes and widget order survive. |
+| Duplicate a template, change a label and drag it to the first position | The next run uses the new order. Earlier runs are unchanged. |
+| Select two disposable clones, make the second dirty and attempt branch creation | A partial result is visible. No edits are discarded. Retrying after resolving the conflict keeps the first branch. |
+| Decline the delete confirmation | The task and its notes remain intact. |
+| Compare a one-day activity report with local Git history | Matching subjects and source IDs appear once. No duration is invented. |
