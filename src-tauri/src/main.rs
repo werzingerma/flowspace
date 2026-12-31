@@ -3,6 +3,7 @@
 mod activity;
 mod export;
 mod links;
+mod mail;
 mod repository;
 #[cfg(all(test, windows, feature = "custom-protocol"))]
 mod windows_smoke;
@@ -166,6 +167,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
         .manage(Trusted::default())
         .invoke_handler(tauri::generate_handler![
             links::open_link,
+            mail::compose_mail,
             export::export_notes,
             pick_repo,
             inspect,
