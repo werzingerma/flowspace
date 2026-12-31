@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Only the bundled main window has access to workspace commands.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-message"]
+}
