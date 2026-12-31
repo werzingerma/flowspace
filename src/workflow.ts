@@ -51,6 +51,28 @@ export const templates: Template[] = [
     ],
   },
   {
+    id: 'update',
+    name: 'Wochenupdate freigeben',
+    steps: [
+      { id: 'collect', kind: 'write', label: 'Ergebnisse sammeln' },
+      {
+        id: 'draft',
+        kind: 'format',
+        source: 'collect',
+        label: 'Update strukturieren',
+        pattern: '# {{titel}}\n\n## Ergebnisse\n\n{{text}}',
+      },
+      { id: 'confirm', kind: 'approve', source: 'draft', label: 'Wochenupdate prüfen' },
+      {
+        id: 'file',
+        kind: 'export',
+        source: 'confirm',
+        label: 'Freigegebene Fassung sichern',
+        filename: 'Wochenupdate.md',
+      },
+    ],
+  },
+  {
     id: 'handoff',
     name: 'Übergabe planen',
     steps: [
