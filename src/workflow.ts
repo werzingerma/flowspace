@@ -97,6 +97,90 @@ export const templates: Template[] = [
     ],
   },
   {
+    id: 'briefing',
+    name: 'Briefing per E-Mail',
+    steps: [
+      { id: 'document', kind: 'import', label: 'Briefing einlesen' },
+      { id: 'reviewed', kind: 'approve', source: 'document', label: 'Nachricht prüfen' },
+      {
+        id: 'draft',
+        kind: 'mail',
+        source: 'reviewed',
+        label: 'E-Mail vorbereiten',
+        subject: '',
+        recipient: '',
+      },
+    ],
+  },
+  {
+    id: 'agenda',
+    name: 'Termin mit Agenda',
+    steps: [
+      { id: 'topics', kind: 'write', label: 'Tagesordnung sammeln' },
+      { id: 'agenda', kind: 'approve', source: 'topics', label: 'Agenda freigeben' },
+      {
+        id: 'event',
+        kind: 'calendar',
+        source: 'agenda',
+        label: 'Termin planen',
+        minutes: '45',
+        place: '',
+      },
+    ],
+  },
+  {
+    id: 'followup',
+    name: 'Besprechung nachbereiten',
+    steps: [
+      { id: 'decisions', kind: 'write', label: 'Ergebnisse und Aufgaben sammeln' },
+      {
+        id: 'summary',
+        kind: 'format',
+        source: 'decisions',
+        label: 'Zusammenfassung vorbereiten',
+        pattern: 'Ergebnisse · {{titel}}\n\n{{text}}',
+        automatic: true,
+      },
+      { id: 'reviewed', kind: 'approve', source: 'summary', label: 'Zusammenfassung prüfen' },
+      {
+        id: 'draft',
+        kind: 'mail',
+        source: 'reviewed',
+        label: 'Team informieren',
+        subject: '',
+        recipient: '',
+      },
+      {
+        id: 'event',
+        kind: 'calendar',
+        source: 'reviewed',
+        label: 'Folgetermin planen',
+        minutes: '30',
+        place: '',
+      },
+    ],
+  },
+  {
+    id: 'release',
+    name: 'Release-Notizen aufbereiten',
+    steps: [
+      { id: 'release', kind: 'release', label: 'Stabiles Release abrufen', repository: '' },
+      {
+        id: 'reviewed',
+        kind: 'approve',
+        source: 'release',
+        label: 'Änderungen für das Team aufbereiten',
+      },
+      {
+        id: 'file',
+        kind: 'export',
+        source: 'reviewed',
+        label: 'Release-Notizen sichern',
+        filename: 'Release.md',
+      },
+    ],
+  },
+  {
     id: 'timebook',
     name: 'Zeiterfassung vorbereiten',
     steps: [

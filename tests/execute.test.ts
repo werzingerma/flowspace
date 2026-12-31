@@ -256,3 +256,24 @@ test('calendar actions never run automatically or accept invalid durations', asy
   assert.equal(advanceLocal(run).cursor, 0);
   assert.equal((await executeStep(run, {})).status, 'failed');
 });
+
+test('integration presets launch without Git setup and every destination reads the approved version', async () => {
+  for (const id of ['briefing', 'agenda', 'followup', 'release']) {
+    const plan = templates.find((t) => t.id === id)!;
+    const run = startPersonal(plan, 'Projekt', 'Intern');
+    assert.equal(run.ticket, undefined);
+    assert.deepEqual(run.paths, []);
+    const approved = plan.steps.find((s) => s.kind === 'approve')!;
+    const outputs = plan.steps.filter((s) => ['mail', 'calendar', 'export'].includes(s.kind));
+    assert.equal(outputs.length, id === 'followup' ? 2 : 1);
+    for (const step of outputs) assert.equal(step.source, approved.id);
+  }
+  const plan = templates.find((t) => t.id === 'followup')!;
+  const run = startPersonal(plan, 'Planung', 'Bericht');
+  const result = await executeStep(run, {});
+  assert.equal(result.status, 'done');
+  const review = updateRun(run, result.changes);
+  assert.equal(review.workflow.steps[review.cursor].kind, 'approve');
+  assert.equal(review.outputs?.summary, 'Ergebnisse · Planung\n\nBericht');
+  assert.equal(review.notes, 'Bericht');
+});
