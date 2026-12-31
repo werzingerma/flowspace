@@ -6,7 +6,7 @@ import { ActionDialog, type ActionLibrary } from './ActionDialog.tsx';
 import { symbols } from './symbols.ts';
 import { WebShortcut } from './Dashboard.tsx';
 import type { Template } from './workflow.ts';
-import type { Workspace } from './state.ts';
+import { actionPlan, type Workspace } from './state.ts';
 import './integrations.css';
 
 type Props = ActionLibrary & {
@@ -104,9 +104,7 @@ export default function Integrations({ spaces, build, launch, openSpace, ...libr
                     <Workflow />
                     Im Workflow nutzen
                   </button>
-                  <button
-                    onClick={() => launch({ id: 'action-' + id, name: step.label, steps: [step] })}
-                  >
+                  <button onClick={() => launch(actionPlan({ id, step }))}>
                     <Play />
                     Starten
                   </button>

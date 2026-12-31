@@ -7,6 +7,8 @@ import {
   saveAction,
   createWorkspace,
   removeWorkspace,
+  changeActions,
+  actionPlan,
   changeTemplates,
 } from '../src/state.ts';
 import { adoptTask, checkState } from '../src/repositories.ts';
@@ -175,7 +177,10 @@ test('upgrade v0.3 without touching earlier data or losing personal progress', (
     active: run.id,
     resume: false,
   };
-  const snapshot = JSON.stringify(original);
+  const snapshot = JSON.stringify({
+    ...original,
+    spaces: [{ ...space, pinnedActions: undefined }],
+  });
   store.setItem('flowspace.v3', snapshot);
   store.setItem('flowspace.v1', '{');
   const next = load(store);
@@ -213,4 +218,31 @@ test('saved actions have stable IDs and never change existing workflows or runs'
   changed.pop();
   assert.equal(plan.steps[0].url, 'https://example.org');
   assert.equal(run.workflow.steps[0].url, 'https://example.org');
+});
+
+test('workspace action pins follow edits and disappear on deletion without affecting runs', () => {
+  const data = initialData();
+  data.spaces = [createWorkspace('Studio'), createWorkspace('Home')];
+  data.savedActions = saveAction([], { kind: 'manual', label: 'Plan prüfen' });
+  const [action] = data.savedActions;
+  const first = data.spaces[0];
+  first.panels.push('actions');
+  first.pinnedActions.push(action.id);
+  data.runs.push({ ...startPersonal(actionPlan(action), ''), workspaceId: first.id });
+  const store = memoryStorage();
+  save(data, store);
+  assert.deepEqual(load(store), { data });
+  const edited = changeActions(
+    data,
+    saveAction(data.savedActions, { ...action.step, label: 'Plan lesen' }, action.id),
+  );
+  assert.deepEqual(
+    edited.spaces.map((s) => s.pinnedActions),
+    [[action.id], []],
+  );
+  assert.equal(actionPlan(edited.savedActions[0]).name, 'Plan lesen');
+  const removed = changeActions(edited, []);
+  assert.deepEqual(removed.spaces[0].pinnedActions, []);
+  assert.equal(removed.runs[0].workflow.steps[0].label, 'Plan prüfen');
+  assert.equal(removeWorkspace(data, first.id).savedActions[0].id, action.id);
 });

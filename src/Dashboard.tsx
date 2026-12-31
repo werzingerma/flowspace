@@ -2,6 +2,7 @@ import './dashboard.css';
 import { useState, type ReactNode, useEffect, useRef } from 'react';
 import {
   AppWindow,
+  Bookmark,
   ArrowUpRight,
   Check,
   CirclePlay,
@@ -21,7 +22,17 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { colors, createWorkspace, panels, type Workspace, type Panel } from './state.ts';
+import { symbols } from './symbols.ts';
+import { actions } from './actions.ts';
+import {
+  colors,
+  createWorkspace,
+  actionPlan,
+  type SavedAction,
+  panels,
+  type Workspace,
+  type Panel,
+} from './state.ts';
 import { openLink, webUrl, type WebLink } from './links.ts';
 import type { Run, Template } from './workflow.ts';
 import WidgetGrid from './WidgetGrid.tsx';
@@ -155,6 +166,7 @@ const headers = {
   running: ['Laufende Workflows', CirclePlay],
   links: ['Web-Apps & Links', Globe],
   memo: ['Notizblock', NotebookPen],
+  actions: ['Meine Aktionen', Bookmark],
   tools: ['Schnellaktionen', Zap],
   recent: ['Verlauf', History],
 } as const;
@@ -163,6 +175,7 @@ const descriptions: Record<Panel, string> = {
   running: 'Offene Durchläufe direkt fortsetzen',
   links: 'Deine Web-Apps im Browser öffnen',
   memo: 'Notizen für diesen Workspace',
+  actions: 'Ausgewählte Aktionen einzeln starten',
   tools: 'Neue Workflows, Vorlagen und Git-Aktionen',
   recent: 'Die letzten fünf gestarteten Durchläufe',
 };
@@ -263,17 +276,21 @@ function LinkForm({
 type Props = {
   space: Workspace;
   plans: Template[];
+  savedActions: SavedAction[];
+  integrations: () => void;
   runs: Run[];
   change: (space: Workspace) => void;
   edit: () => void;
   build: (plan?: Template) => void;
-  launch: (id: string) => void;
+  launch: (id: string | Template) => void;
   showRun: (run: Run) => void;
   library: () => void;
 };
 export default function Dashboard({
   space,
   plans,
+  savedActions,
+  integrations,
   runs,
   change,
   edit,
@@ -283,11 +300,17 @@ export default function Dashboard({
   library,
 }: Props) {
   const [arrange, toggle] = useState(false);
-  const [dialog, open] = useState<'panels' | 'pins' | 'link'>();
+  const [dialog, open] = useState<'panels' | 'pins' | 'actions' | 'link'>();
   const [link, selectLink] = useState<WebLink>();
   const close = () => open(undefined);
   const local = runs.filter((r) => r.workspaceId === space.id);
   const pinned = plans.filter((t) => space.pinned.includes(t.id));
+  const shortcuts = savedActions.filter((a) => space.pinnedActions.includes(a.id));
+  const choosingActions = dialog === 'actions';
+  const selection = choosingActions ? space.pinnedActions : space.pinned;
+  const options = choosingActions
+    ? savedActions.map((a) => ({ id: a.id, name: a.step.label }))
+    : plans;
   const addLink = (l?: WebLink) => {
     selectLink(l);
     open('link');
@@ -385,6 +408,40 @@ export default function Dashboard({
             value={space.memo}
             onChange={(e) => change({ ...space, memo: e.target.value })}
           />
+        );
+      case 'actions':
+        return (
+          <div className="stack">
+            {shortcuts.map((a) => {
+              const Icon = symbols[a.step.kind];
+              return (
+                <button key={a.id} className="plain" onClick={() => launch(actionPlan(a))}>
+                  <Icon />
+                  <span>
+                    {a.step.label}
+                    <small>{actions[a.step.kind].label}</small>
+                  </span>
+                </button>
+              );
+            })}
+            {!shortcuts.length && (
+              <p>
+                {savedActions.length
+                  ? 'Wähle die Aktionen aus, die du hier starten möchtest.'
+                  : 'Speichere zuerst eine Aktion unter „Apps & Integrationen“.'}
+              </p>
+            )}
+            {!!savedActions.length && (
+              <button onClick={() => open('actions')}>
+                <Bookmark />
+                Aktionen zuordnen
+              </button>
+            )}
+            <button onClick={integrations}>
+              <AppWindow />
+              Apps & Integrationen
+            </button>
+          </div>
         );
       case 'tools':
         return (
@@ -530,26 +587,26 @@ export default function Dashboard({
           </button>
         </Dialog>
       )}
-      {dialog === 'pins' && (
-        <Dialog title="Workflows zuordnen" close={close}>
-          {plans.map((plan) => (
+      {(dialog === 'pins' || choosingActions) && (
+        <Dialog title={choosingActions ? 'Aktionen zuordnen' : 'Workflows zuordnen'} close={close}>
+          {options.map((plan) => (
             <button
               key={plan.id}
               className="picker"
-              aria-pressed={space.pinned.includes(plan.id)}
+              aria-pressed={selection.includes(plan.id)}
               onClick={() =>
                 change({
                   ...space,
-                  panels: add('flows'),
-                  pinned: space.pinned.includes(plan.id)
-                    ? space.pinned.filter((p) => p !== plan.id)
-                    : [...space.pinned, plan.id],
+                  panels: add(choosingActions ? 'actions' : 'flows'),
+                  [choosingActions ? 'pinnedActions' : 'pinned']: selection.includes(plan.id)
+                    ? selection.filter((p) => p !== plan.id)
+                    : [...selection, plan.id],
                 })
               }
             >
               <AppWindow />
               <span>{plan.name}</span>
-              {space.pinned.includes(plan.id) ? <Check /> : <Plus />}
+              {selection.includes(plan.id) ? <Check /> : <Plus />}
             </button>
           ))}
           <button className="primary" onClick={close}>

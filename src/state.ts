@@ -4,7 +4,7 @@ import { validStep, type Template, type Run } from './workflow.ts';
 import type { Step } from './actions.ts';
 import { webUrl, type WebLink } from './links.ts';
 
-export const panels = ['flows', 'running', 'memo', 'links', 'tools', 'recent'] as const;
+export const panels = ['flows', 'running', 'memo', 'links', 'actions', 'tools', 'recent'] as const;
 export type Panel = (typeof panels)[number];
 export const colors = ['violet', 'mint', 'gold', 'sky', 'rose'] as const;
 export type Workspace = {
@@ -13,6 +13,7 @@ export type Workspace = {
   color: (typeof colors)[number];
   panels: Panel[];
   pinned: string[];
+  pinnedActions: string[];
   links: WebLink[];
   memo: string;
 };
@@ -25,6 +26,7 @@ export function createWorkspace(name: string, color: Workspace['color'] = 'viole
     color,
     panels: [],
     pinned: [],
+    pinnedActions: [],
     links: [],
     memo: '',
   };
@@ -60,6 +62,22 @@ export function saveAction(saved: SavedAction[], step: Step, id?: string): Saved
   if (!id) return [...saved, { id: crypto.randomUUID(), step: copy }];
   if (!saved.some((a) => a.id === id)) throw Error('Aktion nicht gefunden.');
   return saved.map((a) => (a.id === id ? { id, step: copy } : a));
+}
+
+export function actionPlan({ id, step }: SavedAction): Template {
+  return { id: 'action-' + id, name: step.label, steps: [{ ...step }] };
+}
+
+export function changeActions(data: Data, savedActions: SavedAction[]): Data {
+  const available = new Set(savedActions.map((a) => a.id));
+  return {
+    ...data,
+    savedActions,
+    spaces: data.spaces.map((space) => ({
+      ...space,
+      pinnedActions: space.pinnedActions.filter((id) => available.has(id)),
+    })),
+  };
 }
 
 function validActions(saved: SavedAction[]) {
@@ -112,6 +130,7 @@ function validSpace(space: Workspace) {
     uniqueStrings(space.panels) &&
     space.panels.every((p) => panels.includes(p)) &&
     uniqueStrings(space.pinned) &&
+    uniqueStrings(space.pinnedActions) &&
     typeof space.memo === 'string' &&
     Array.isArray(space.links) &&
     space.links.every(
@@ -200,12 +219,15 @@ export function load(storage?: Pick<Storage, 'getItem'>): { data: Data; error?: 
     const raw = recent ?? store.getItem('flowspace.v1');
     if (raw === null) return { data: initialData() };
     const data: Data = JSON.parse(raw);
-    if (current === null) data.savedActions = [];
     if (recent === null) {
       data.spaces = [];
       data.currentSpace = '';
       data.resume = true;
       for (const run of data.runs) run.title = run.ticket!.title;
+    }
+    if (current === null) {
+      data.savedActions = [];
+      for (const space of data.spaces) space.pinnedActions = [];
     }
     if (
       !validActions(data.savedActions) ||

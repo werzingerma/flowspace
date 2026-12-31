@@ -14,6 +14,7 @@ import {
 import { desktop } from './adapters.ts';
 import { templates, type Run, type Template } from './workflow.ts';
 import {
+  changeActions,
   changeTemplates,
   load,
   save,
@@ -116,7 +117,7 @@ export default function App() {
   const actions = { build, launch, showRun, library, openSpace, create };
   const actionLibrary = {
     savedActions: data.savedActions,
-    changeActions: (savedActions: SavedAction[]) => set((d) => ({ ...d, savedActions })),
+    changeActions: (savedActions: SavedAction[]) => set((d) => changeActions(d, savedActions)),
   };
   const current =
     page === 'Durchlauf'
@@ -274,6 +275,8 @@ export default function App() {
             key={space.id}
             space={space}
             plans={plans}
+            savedActions={data.savedActions}
+            integrations={() => go('Apps & Integrationen')}
             runs={data.runs}
             {...actions}
             change={(updated) =>

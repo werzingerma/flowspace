@@ -34,8 +34,8 @@ export function ActionDialog({
     return (
       <Dialog title="Aktion löschen?" close={() => confirmRemoval(false)}>
         <p>
-          „{initial.step.label}“ wird aus „Meine Aktionen“ entfernt. Bestehende Workflows und
-          Durchläufe bleiben unverändert.
+          „{initial.step.label}“ wird aus „Meine Aktionen“ und allen Workspace-Widgets entfernt.
+          Bestehende Workflows und Durchläufe bleiben unverändert.
         </p>
         <div className="row">
           <button onClick={() => confirmRemoval(false)}>Abbrechen</button>
@@ -96,7 +96,7 @@ export function ActionDialog({
         <ActionFields step={step} change={setStep} />
         <small>
           {id
-            ? 'Änderungen gelten nur, wenn du die Aktion künftig einfügst.'
+            ? 'Workspace-Widgets verwenden die neue Version. Bereits eingefügte Schritte bleiben unverändert.'
             : 'Gespeicherte Aktionen sind in allen Workspaces verfügbar. Trage keine Zugangsdaten ein.'}
         </small>
         <div className="row">
