@@ -205,7 +205,7 @@ pub fn check(root: &Path, expected: &str) -> Result<String, String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::{
         env, fs,
@@ -213,13 +213,13 @@ mod tests {
         sync::atomic::{AtomicUsize, Ordering},
     };
 
-    struct CloneDir(PathBuf);
+    pub(crate) struct CloneDir(pub(crate) PathBuf);
     impl Drop for CloneDir {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
     }
-    fn fixture() -> CloneDir {
+    pub(crate) fn fixture() -> CloneDir {
         static ID: AtomicUsize = AtomicUsize::new(0);
         let root = env::temp_dir().join(format!(
             "fs-test-{}-{}",

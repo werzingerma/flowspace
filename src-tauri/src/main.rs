@@ -2,6 +2,8 @@
 
 mod activity;
 mod repository;
+#[cfg(all(test, windows, feature = "custom-protocol"))]
+mod windows_smoke;
 use repository::Status;
 use std::{collections::HashSet, path::PathBuf, process::Command, sync::Mutex};
 use tauri::{AppHandle, State};
@@ -156,7 +158,7 @@ async fn activity(
     activity::read(&trusted.resolve(&app, &path)?, from, until)
 }
 
-fn main() {
+fn builder() -> tauri::Builder<tauri::Wry> {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Trusted::default())
@@ -169,6 +171,10 @@ fn main() {
             open_editor,
             activity
         ])
+}
+
+fn main() {
+    builder()
         .run(tauri::generate_context!())
         .expect("Flowspace failed to start");
 }

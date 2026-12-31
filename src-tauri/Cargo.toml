@@ -5,6 +5,9 @@ description = "Local-first developer workspace"
 edition = "2021"
 publish = false
 
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

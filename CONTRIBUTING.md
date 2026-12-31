@@ -24,6 +24,22 @@ description of side effects, a failure path and tests against disposable data.
 3. Include the OS, affected view, steps to reproduce and observed result.
    Mention whether the check used a simulation or a real clone.
 
+## Windows desktop integration test
+
+With the Windows WebView2 runtime and desktop prerequisites installed, run from
+the project root. Rebuild the frontend after any UI changes.
+
+```sh
+npm run build
+cargo test --locked --manifest-path src-tauri/Cargo.toml --features custom-protocol resume_two_repos_in_webview -- --ignored --nocapture
+```
+
+This opt-in test uses an isolated, hidden WebView2 profile and two temporary Git
+repositories. The first process adopts a task, checks diffs and exits. After an
+external branch switch the second process verifies that repository access needs
+fresh approval. The fixture grants access, verifies the warning, restores the
+original branch and repeats the checks. Only the fixture changes the checkouts.
+
 ## Manual smoke test
 
 | Path | Expected result |
