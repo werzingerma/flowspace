@@ -118,10 +118,13 @@ export function Repositories({
             ) : (
               <small>Noch nicht geprüft</small>
             )}
-            {(!status || mismatch) && (
-              <small className="repo-target">
-                Zielbranch · <code>{target}</code>
-              </small>
+            {run.branches && (
+              <div className="repo-target between">
+                <small>
+                  Zielbranch · <code>{target}</code>
+                </small>
+                <CopyButton text={target} />
+              </div>
             )}
           </div>
         );
@@ -131,10 +134,13 @@ export function Repositories({
           {denied}
         </small>
       )}
-      <div className="code">
-        <code>{run.branch}</code>
-        <CopyButton text={run.branch} />
-      </div>
+      {!run.branches && (
+        <div className="code">
+          <span>Zielbranch</span>
+          <code>{run.branch}</code>
+          <CopyButton text={run.branch} />
+        </div>
+      )}
     </>
   );
 }

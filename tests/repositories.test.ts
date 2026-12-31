@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { adoptTask, targetBranch } from '../src/repositories.ts';
 import assert from 'node:assert/strict';
 import { currentStatus, readRepositories, awaitingPreparation } from '../src/repositories.ts';
 import { startRun, parseTicket, templates, complete } from '../src/workflow.ts';
@@ -13,6 +14,29 @@ test('a locked or unavailable clone does not hide live changes in a sibling', as
   assert.deepEqual(readings.web, { locked: true });
   assert.match((readings.offline as { error: string }).error, /missing/);
   assert.equal(currentStatus(readings, 'offline'), undefined);
+});
+test('adopt existing work with independent branch names and no checkout step', async () => {
+  const paths = ['web', 'api'];
+  const run = await adoptTask(parseTicket('DEV-5'), paths, 'idea', async (p) => ({
+    branch: 'fix/' + p + '-ä',
+    head: '7aa',
+    dirty: true,
+    changes: 1,
+  }));
+  const saved = JSON.parse(JSON.stringify(run));
+  assert.equal(targetBranch(saved, 'web'), 'fix/web-ä');
+  assert.equal(targetBranch(saved, 'api'), 'fix/api-ä');
+  assert.deepEqual(
+    run.workflow.steps.map((s) => s.kind),
+    ['manual', 'check', 'review'],
+  );
+  assert.throws(() => startRun(run.ticket, templates[0], paths, run.branches!));
+  await assert.rejects(
+    adoptTask(run.ticket, paths, 'idea', async () => {
+      throw Error('offline');
+    }),
+    /web.*offline/,
+  );
 });
 test('a different branch is expected only before preparation', () => {
   const make = (i: number) =>

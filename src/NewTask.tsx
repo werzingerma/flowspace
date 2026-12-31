@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Plus, FolderGit2, Download } from 'lucide-react';
-import { desktop, lookup, pickRepo } from './adapters.ts';
+import { desktop, lookup, pickRepo, existingStatus } from './adapters.ts';
+import { adoptTask } from './repositories.ts';
 import {
   parseTicket,
   suggestBranch,
@@ -23,6 +24,7 @@ type Props = {
   start: (run: Run) => void;
 };
 export default function NewTask({ plans, initial, paths, addPath, close, start }: Props) {
+  const [existing, setExisting] = useState(false);
   const [id, setId] = useState(initial);
   const plan = plans.find((p) => p.id === id) ?? plans[0];
   const [source, setSource] = useState('');
@@ -41,7 +43,9 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
   }
   const resolved = ticket ? { ...ticket, title: title.trim() || ticket.title } : undefined;
   const target = branch || (resolved ? suggestBranch(resolved) : '');
-  const needs = requiresRepo(plan);
+  const needs = existing || requiresRepo(plan);
+  const ready =
+    !!resolved && !busy && (!needs || (selected.length > 0 && (existing || validBranch(target))));
   async function collect(action: () => Promise<void>) {
     setBusy(true);
     setError('');
@@ -62,25 +66,67 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
         aria-label="Neue Aufgabe"
         onSubmit={(e) => {
           e.preventDefault();
-          if (resolved) start(startRun(resolved, plan, needs ? selected : [], target, editor));
+          if (!resolved || !ready) return;
+          if (existing) {
+            void collect(async () =>
+              start(await adoptTask(resolved, selected, editor, existingStatus)),
+            );
+          } else start(startRun(resolved, plan, needs ? selected : [], target, editor));
         }}
       >
         <header>
           <h2>Neue Aufgabe</h2>
-          <button type="button" className="icon" aria-label="Schließen" onClick={close}>
+          <button
+            type="button"
+            className="icon"
+            aria-label="Schließen"
+            disabled={busy}
+            onClick={close}
+          >
             <X />
           </button>
         </header>
-        <label>
-          Workflow
-          <select value={plan.id} onChange={(e) => setId(e.target.value)}>
-            {plans.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="task-mode" role="group" aria-label="Arbeitsstand">
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={!existing}
+            onClick={() => {
+              setExisting(false);
+              setError('');
+            }}
+          >
+            Neu starten
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={existing}
+            onClick={() => {
+              setExisting(true);
+              setError('');
+            }}
+          >
+            Laufende Arbeit
+          </button>
+        </div>
+        {existing ? (
+          <p>
+            Übernimmt die aktiven Branches der ausgewählten Repos. Dateien und Branches bleiben
+            unverändert.
+          </p>
+        ) : (
+          <label>
+            Workflow
+            <select value={plan.id} onChange={(e) => setId(e.target.value)}>
+              {plans.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Ticket-Link oder Text
           <textarea
@@ -95,6 +141,7 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
               setTitle('');
               setError('');
               setBranch('');
+              if (existing) return;
               try {
                 setSelected(matchRepo(paths, parseTicket(value)));
               } catch {
@@ -117,6 +164,7 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
           <label>
             Titel
             <input
+              disabled={busy}
               placeholder={ticket.title}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -154,6 +202,7 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
               <label className="choice" key={path} title={path}>
                 <input
                   type="checkbox"
+                  disabled={busy}
                   checked={selected.includes(path)}
                   onChange={(e) =>
                     setSelected(
@@ -164,21 +213,29 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
                 <FolderGit2 /> {shortName(path)} <small>{path}</small>
               </label>
             ))}
-            <label>
-              {plan.steps.some((s) => s.kind === 'prepare') ? 'Zielbranch' : 'Zu prüfender Branch'}
-              <input
-                value={target}
-                onChange={(e) => setBranch(e.target.value)}
-                placeholder="feature/…"
-              />
-            </label>
-            {target && !validBranch(target) && (
+            {!existing && (
+              <label>
+                {plan.steps.some((s) => s.kind === 'prepare')
+                  ? 'Zielbranch'
+                  : 'Zu prüfender Branch'}
+                <input
+                  value={target}
+                  onChange={(e) => setBranch(e.target.value)}
+                  placeholder="feature/…"
+                />
+              </label>
+            )}
+            {!existing && target && !validBranch(target) && (
               <small className="warn">Ungültiger Git-Branch.</small>
             )}
-            {plan.steps.some((s) => s.kind === 'editor') && (
+            {(existing || plan.steps.some((s) => s.kind === 'editor')) && (
               <label>
                 Editor
-                <select value={editor} onChange={(e) => setEditor(e.target.value as Run['editor'])}>
+                <select
+                  disabled={busy}
+                  value={editor}
+                  onChange={(e) => setEditor(e.target.value as Run['editor'])}
+                >
                   <option value="code">VS Code</option>
                   <option value="idea">IntelliJ IDEA</option>
                 </select>
@@ -191,11 +248,8 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
             {invalid || error}
           </p>
         )}
-        <button
-          className="primary"
-          disabled={!resolved || busy || (needs && (!selected.length || !validBranch(target)))}
-        >
-          Aufgabe anlegen
+        <button className="primary" disabled={!ready}>
+          {existing ? (busy ? 'Wird geladen …' : 'Arbeit übernehmen') : 'Aufgabe anlegen'}
         </button>
       </form>
     </div>

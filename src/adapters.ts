@@ -10,6 +10,11 @@ export type Plan = Record<string, Status>;
 export function pickRepo() {
   return invoke<string | null>('pick_repo');
 }
+export async function existingStatus(path: string) {
+  if (desktop) return invoke<Status>('inspect', { path });
+  const branch = path === samplePaths[0] ? 'feature/api' : 'feature/ui';
+  return { head: '36c2e67', branch, changes: 0, dirty: false };
+}
 export async function observe(run: Run, path: string) {
   if (run.example || !desktop) return inspect(run, path);
   return invoke<Status | null>('observe', { path });
@@ -25,7 +30,8 @@ export async function inspect(run: Run, path: string) {
 export async function perform(run: Run, path: string, state?: Status) {
   const kind = run.workflow.steps[run.cursor].kind;
   if (run.example || !desktop) return 'Simuliert';
-  const { branch, editor } = run;
+  const branch = targetBranch(run, path);
+  const { editor } = run;
   if (kind === 'prepare' && state) {
     const next = await invoke<Status>('prepare', {
       path,

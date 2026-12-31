@@ -1,11 +1,45 @@
-import type { Run } from './workflow.ts';
+import { startRun, shortName, type Run, type Ticket } from './workflow.ts';
 
 export type Status = { head: string; branch: string; dirty: boolean; changes: number };
 export type Reading = { status: Status } | { error: string } | { locked: true };
 export type Readings = Record<string, Reading>;
 
-export function targetBranch(run: Run, _path: string) {
-  return run.branch;
+export function targetBranch(run: Run, path: string) {
+  return run.branches?.[path] ?? run.branch;
+}
+
+export async function adoptTask(
+  ticket: Ticket,
+  paths: string[],
+  editor: Run['editor'],
+  read: (path: string) => Promise<Status>,
+) {
+  const branches: Record<string, string> = {};
+  // Sequential reads keep trust dialogs separate. Only add the task after all reads succeed.
+  for (const path of paths) {
+    try {
+      branches[path] = (await read(path)).branch;
+    } catch (e) {
+      throw Error(shortName(path) + ' · ' + String(e));
+    }
+  }
+  const run = startRun(
+    ticket,
+    {
+      id: 'existing',
+      name: 'Laufende Arbeit',
+      steps: [
+        { kind: 'manual', label: 'Entwicklung fortsetzen' },
+        { kind: 'check', label: 'Git-Diffs prüfen' },
+        { kind: 'review', label: 'Commit vorbereiten' },
+      ],
+    },
+    paths,
+    branches,
+    editor,
+  );
+  run.events = ['Aktive Branches übernommen · ' + paths.length + ' Repos'];
+  return run;
 }
 
 export function awaitingPreparation(run: Run) {

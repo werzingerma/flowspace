@@ -6,6 +6,7 @@ export type Run = {
   id: string;
   ticket: Ticket;
   branch: string;
+  branches?: Record<string, string>;
   paths: string[];
   editor: 'code' | 'idea';
   workflow: Template;
@@ -97,12 +98,18 @@ export function startRun(
   ticket: Ticket,
   workflow: Template,
   paths: string[],
-  branch: string,
+  branch: string | Record<string, string>,
   editor: Run['editor'] = 'code',
 ): Run {
   if (!ticket.title.trim() || !workflow.steps.length || workflow.steps.some((s) => !s.label.trim()))
     throw Error('Aufgabe und Workflow prüfen.');
-  if (requiresRepo(workflow) && (!paths.length || !validBranch(branch)))
+  // Imported refs come directly from Git. They are only compared, never created.
+  const usable =
+    typeof branch === 'string'
+      ? validBranch(branch)
+      : !workflow.steps.some((s) => s.kind === 'prepare') &&
+        paths.every((p) => Object.hasOwn(branch, p) && branch[p]);
+  if (requiresRepo(workflow) && (!paths.length || !usable))
     throw Error('Bitte Repo auswählen und gültigen Branch angeben.');
   return {
     id: crypto.randomUUID(),
@@ -110,7 +117,8 @@ export function startRun(
     workflow: structuredClone(workflow),
     paths: [...new Set(paths)],
     editor,
-    branch,
+    branch: typeof branch === 'string' ? branch : '',
+    ...(typeof branch === 'string' ? {} : { branches: { ...branch } }),
     cursor: 0,
     notes: '',
     events: ['Aufgabe angelegt'],

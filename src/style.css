@@ -595,6 +595,25 @@ header {
 .modal > * {
   flex-shrink: 0;
 }
+.task-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: #101118;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+}
+.task-mode button {
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+.task-mode button[aria-pressed='true'] {
+  background: #2b2949;
+  color: #e0dcff;
+  border-color: #4b4670;
+}
 .modal header {
   padding: 0;
   background: none;
