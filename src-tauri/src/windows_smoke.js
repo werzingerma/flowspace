@@ -100,7 +100,7 @@ if (location.hostname === 'tauri.localhost') {
         await waitFor(
           'template preview',
           () =>
-            find('.action-preview')?.textContent ===
+            find('.execution .action-preview')?.textContent ===
             'Agenda für Kundentermin\nhttps://calendar.example.org/event',
         );
         if (find('.notes textarea').value !== 'https://calendar.example.org/event')
@@ -184,7 +184,7 @@ if (location.hostname === 'tauri.localhost') {
         await click('Workflow starten');
         await waitFor(
           'updated action',
-          () => find('.action-preview')?.textContent === 'Neu für Tagesagenda\nTest',
+          () => find('.execution .action-preview')?.textContent === 'Neu für Tagesagenda\nTest',
         );
         await click('Vorschau übernehmen');
         await waitFor(
@@ -196,7 +196,7 @@ if (location.hostname === 'tauri.localhost') {
         await waitFor(
           'saved step snapshot',
           () =>
-            find('.action-preview')?.textContent ===
+            find('.execution .action-preview')?.textContent ===
             'Agenda für Kundentermin\nhttps://calendar.example.org/event',
         );
         await click('Vorschau übernehmen');
