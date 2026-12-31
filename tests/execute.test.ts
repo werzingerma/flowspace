@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { executeStep, formatPreview } from '../src/execute.ts';
-import { createStep, type Step } from '../src/actions.ts';
+import { advanceLocal, updateRun, executeStep, formatPreview } from '../src/execute.ts';
+import { createStep, validStep, type Step } from '../src/actions.ts';
 import { complete, parseTicket, startPersonal, startRun, templates } from '../src/workflow.ts';
 
 function personal(step: Step, notes = 'Eine Notiz') {
@@ -192,4 +192,37 @@ test('outputs survive edits and feed distinct consumers exactly as previewed', a
   );
   assert.equal(missing.status, 'failed');
   assert.equal(sent.length, 2);
+});
+
+test('automatic templates only produce local results and stop at every external or manual step', () => {
+  const format: Step = { ...createStep('format'), id: 'a', automatic: true, pattern: 'A {{text}}' };
+  for (const kind of ['approve', 'copy', 'export', 'manual', 'web', 'write'] as const) {
+    const steps: Step[] = [
+      format,
+      { ...format, id: 'b', source: 'a', pattern: 'B {{text}}' },
+      kind === 'web' ? { ...createStep(kind), url: 'https://example.org' } : createStep(kind),
+    ];
+    const original = startPersonal({ id: 'local', name: 'Test', steps }, '', 'input');
+    const next = advanceLocal(original);
+    assert.equal(next.cursor, 2);
+    assert.deepEqual(next.outputs, { a: 'A input', b: 'B A input' });
+    assert.equal(next.notes, 'input');
+    assert.equal(original.cursor, 0);
+    assert.equal(validStep({ ...steps[2], automatic: true }), false);
+  }
+});
+test('editing or resuming never triggers automatic actions, advancing does', () => {
+  const steps: Step[] = [
+    createStep('manual'),
+    { ...createStep('format'), id: 'a', automatic: true, pattern: '{{text}}' },
+    createStep('format'),
+  ];
+  const run = startPersonal({ id: 'local', name: 'Test', steps }, '', '');
+  const waiting = updateRun(run, complete(run));
+  assert.equal(waiting.cursor, 1);
+  assert.equal(updateRun(waiting, { notes: 'draft' }).cursor, 1);
+  const next = updateRun({ ...run, notes: 'go' }, { cursor: 1 });
+  assert.equal(next.cursor, 2);
+  assert.equal(next.outputs?.a, 'go');
+  assert.equal(updateRun(next, { cursor: 2 }).cursor, 2);
 });

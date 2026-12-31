@@ -7,6 +7,7 @@ import {
   GripVertical,
   Plus,
   Waypoints,
+  Zap,
   X,
 } from 'lucide-react';
 import { actions, apps, type Step } from './actions.ts';
@@ -229,6 +230,13 @@ export function FlowBoard({
                     <span className="node-text">
                       <small>
                         {String(i + 1).padStart(2, '0')} · {apps[action.app].name}
+                        {step.automatic && (
+                          <>
+                            {' '}
+                            · <Zap />
+                            Auto
+                          </>
+                        )}
                       </small>
                       <strong title={label}>{label}</strong>
                       <small

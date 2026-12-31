@@ -249,6 +249,24 @@ export function Inspector({
         suffix={' für Schritt ' + (index + 1)}
         change={readonly ? undefined : (s) => change({ ...node, ...s })}
       />
+      {node.kind === 'format' && (
+        <div className="local-mode">
+          <label className="choice">
+            <input
+              type="checkbox"
+              disabled={readonly}
+              checked={!!node.automatic}
+              onChange={(e) => change({ ...node, automatic: e.target.checked ? true : undefined })}
+            />
+            Automatisch formatieren
+          </label>
+          <small>
+            {node.automatic
+              ? 'Erzeugt nur ein Schrittergebnis. Die Notizen bleiben erhalten.'
+              : 'Die Vorschau ersetzt nach deiner Bestätigung die Notizen.'}
+          </small>
+        </div>
+      )}
       <div className="port-summary">
         <small>Ergebnis</small>
         <strong>{action.textOutput ?? action.output}</strong>
@@ -274,7 +292,9 @@ export function Inspector({
             <BookmarkPlus />
             Als Aktion speichern
           </button>
-          {node.source && <small>Die Textquelle gilt nur für diesen Workflow.</small>}
+          {(node.source || node.automatic) && (
+            <small>Textquelle und Automatik gelten nur für diesen Workflow.</small>
+          )}
         </>
       )}
     </aside>

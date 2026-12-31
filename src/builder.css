@@ -213,6 +213,9 @@
 .node-tools .icon:last-child:hover {
   color: #ffa0a0;
 }
+.local-mode small {
+  margin-top: 7px;
+}
 .port-summary {
   border-top: 1px solid var(--line);
   display: grid;

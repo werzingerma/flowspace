@@ -35,6 +35,30 @@ export function formatPreview(run: Run) {
   return renderNotes(step.pattern, { title: run.title, notes: inputText(run) });
 }
 
+// Called only on launch and after an intentional step transition. The
+// automatic path is pure, leaves editable notes alone and has no adapters.
+export function advanceLocal(run: Run): Run {
+  let next = run;
+  for (
+    let step = next.workflow.steps[next.cursor];
+    step?.kind === 'format' && step.automatic;
+    step = next.workflow.steps[next.cursor]
+  ) {
+    const text = formatPreview(next);
+    if (!text.trim()) break;
+    next = {
+      ...complete(next, step.label + ' · Automatisch formatiert'),
+      ...outputPatch(next, text),
+    };
+  }
+  return next;
+}
+
+export function updateRun(run: Run, patch: Partial<Run>): Run {
+  const next = { ...run, ...patch };
+  return next.cursor === run.cursor + 1 ? advanceLocal(next) : next;
+}
+
 function requireNotes(notes: string) {
   if (!notes.trim()) throw Error('Bitte zuerst die Notizen ausfüllen.');
   return notes;
@@ -72,7 +96,10 @@ export async function executeStep(
           return done(step.label + ' · Notizen übernommen', outputPatch(run, run.notes));
         case 'format': {
           const notes = requireNotes(formatPreview(run));
-          return done(step.label + ' · Vorlage übernommen', { notes, ...outputPatch(run, notes) });
+          return done(step.label + ' · Vorlage übernommen', {
+            ...(!step.automatic ? { notes } : {}),
+            ...outputPatch(run, notes),
+          });
         }
         case 'export': {
           const status = await ports.exportNotes(step.filename, requireNotes(inputText(run)));

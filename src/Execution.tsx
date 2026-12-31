@@ -153,7 +153,11 @@ export function Execution({
           <>
             <small className="eyebrow">Aktueller Schritt</small>
             <h3>{current.label}</h3>
-            <p>{actionDescription(current.kind, desktop)}</p>
+            <p>
+              {current.automatic
+                ? 'Für die automatische Vorlage fehlt Text. Ergänze die Notizen und bestätige das Ergebnis.'
+                : actionDescription(current.kind, desktop)}
+            </p>
             {actions[current.kind].textInput && current.kind !== 'approve' && (
               <small className="source-caption">Textquelle · {sourceName(steps, current)}</small>
             )}

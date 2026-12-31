@@ -86,7 +86,12 @@ function validActions(saved: SavedAction[]) {
   return (
     Array.isArray(saved) &&
     saved.every(
-      (a) => a?.id && validStep(a.step) && a.step.id === undefined && a.step.source === undefined,
+      (a) =>
+        a?.id &&
+        validStep(a.step) &&
+        a.step.id === undefined &&
+        a.step.source === undefined &&
+        a.step.automatic === undefined,
     ) &&
     uniqueStrings(saved.map((a) => a.id)) &&
     uniqueStrings(saved.map((a) => actionName(a.step)))

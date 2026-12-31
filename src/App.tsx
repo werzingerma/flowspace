@@ -12,6 +12,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { simulatedInBrowser } from './actions.ts';
+import { advanceLocal, updateRun } from './execute.ts';
 import { desktop } from './adapters.ts';
 import { templates, type Run, type Template } from './workflow.ts';
 import {
@@ -338,7 +339,7 @@ export default function App() {
             update={(patch) =>
               set((d) => ({
                 ...d,
-                runs: d.runs.map((r) => (r.id === run.id ? { ...r, ...patch } : r)),
+                runs: d.runs.map((r) => (r.id === run.id ? updateRun(r, patch) : r)),
                 ...('workspaceId' in patch ? { currentSpace: patch.workspaceId ?? '' } : {}),
               }))
             }
@@ -386,7 +387,7 @@ export default function App() {
           start={(r) => {
             set((d) => ({
               ...d,
-              runs: [r, ...d.runs],
+              runs: [advanceLocal(r), ...d.runs],
               active: r.id,
               currentSpace: r.workspaceId ?? '',
             }));

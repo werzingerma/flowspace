@@ -17,6 +17,7 @@ export function standalone(step: Step): Step {
   const clean = { ...step };
   delete clean.id;
   delete clean.source;
+  delete clean.automatic;
   return clean;
 }
 

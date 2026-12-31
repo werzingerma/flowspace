@@ -162,7 +162,7 @@ const definitions = {
     button: 'Als Datei speichern',
     input: 'Notizen und Dateiname',
     output: 'Text- oder Markdown-Datei',
-    description: 'Speichert die aktuellen Notizen als neue Datei. Wähle den Speicherort im Dialog.',
+    description: 'Speichert den ausgewählten Text als neue Datei. Wähle den Speicherort im Dialog.',
     context: 'personal',
     fields: ['filename'],
   },
@@ -197,10 +197,10 @@ const definitions = {
     app: 'clipboard',
     label: 'Notizen kopieren',
     button: 'In Zwischenablage kopieren',
-    input: 'Aktuelle Notizen',
+    input: 'Ausgewählter Text',
     output: 'Text in der Zwischenablage',
     description:
-      'Ersetzt den Inhalt der Zwischenablage durch deine Notizen. Füge sie danach in eine andere App ein.',
+      'Ersetzt den Inhalt der Zwischenablage durch den ausgewählten Text. Füge sie danach in eine andere App ein.',
     context: 'personal',
     fields: [],
   },
@@ -280,9 +280,13 @@ const definitions = {
 export type StepKind = keyof typeof definitions;
 export const actions: Record<StepKind, Action> = definitions;
 export const kinds = Object.keys(actions) as StepKind[];
-export type Step = { id?: string; source?: string; kind: StepKind; label: string } & Partial<
-  Record<Field, string>
->;
+export type Step = {
+  id?: string;
+  source?: string;
+  automatic?: true;
+  kind: StepKind;
+  label: string;
+} & Partial<Record<Field, string>>;
 
 export function createStep(kind: StepKind): Step {
   const action = actions[kind];
@@ -303,6 +307,7 @@ export function validStep(value: unknown): value is ConfiguredStep {
   if (
     typeof step.kind !== 'string' ||
     !Object.hasOwn(actions, step.kind) ||
+    (step.automatic !== undefined && (step.automatic !== true || step.kind !== 'format')) ||
     typeof step.label !== 'string' ||
     !step.label.trim()
   )
@@ -315,6 +320,6 @@ export function validStep(value: unknown): value is ConfiguredStep {
 
 export function actionDescription(kind: StepKind, desktop: boolean) {
   if (kind === 'export' && !desktop)
-    return 'Fordert einen Download der aktuellen Notizen im Browser an.';
+    return 'Fordert einen Download des ausgewählten Textes im Browser an.';
   return actions[kind].description;
 }
