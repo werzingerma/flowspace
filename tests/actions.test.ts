@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  matchesSearch,
   accessLabel,
   simulatedInBrowser,
   actions,
@@ -10,6 +11,13 @@ import {
   validStep,
 } from '../src/actions.ts';
 import { isDevelopment, requiresRepo, templates } from '../src/workflow.ts';
+
+test('search accepts common spellings of apps across the catalog and builder', () => {
+  assert.equal(matchesSearch('Email', 'E-Mail vorbereiten'), true);
+  assert.equal(matchesSearch('GITHUB release', 'GitHub-Release abrufen'), true);
+  assert.equal(matchesSearch('Kalendertermin', 'Kalender', 'Termin erstellen'), true);
+  assert.equal(matchesSearch('Kalender', 'E-Mail'), false);
+});
 
 test('every app exposes actions, every preset resolves to a valid contract', () => {
   for (const app of appIds)

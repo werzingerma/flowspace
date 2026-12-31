@@ -1,5 +1,5 @@
 import { approvalStatus } from './approval.ts';
-import { actions, apps, createStep } from './actions.ts';
+import { actions, apps, createStep, matchesSearch } from './actions.ts';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -170,20 +170,14 @@ function developerTools(plan: Template) {
 }
 
 const featured = templates.filter((p) => p.id === 'briefing' || p.id === 'agenda');
-function matches(value: string, query: string) {
-  const normalize = (text: string) => text.toLocaleLowerCase('de').replace(/[-\s]/g, '');
-  return normalize(value).includes(normalize(query));
-}
 function templateMatches(plan: Template, query: string) {
-  return matches(
-    [
-      plan.name,
-      ...plan.steps.flatMap((step) => {
-        const action = actions[step.kind];
-        return [step.label, action.label, apps[action.app].name, action.output];
-      }),
-    ].join(' '),
+  return matchesSearch(
     query,
+    plan.name,
+    ...plan.steps.flatMap((step) => {
+      const action = actions[step.kind];
+      return [step.label, apps[action.app].name, action.label, action.output];
+    }),
   );
 }
 
@@ -315,7 +309,7 @@ export function Library({
   const found = templates.filter((p) => templateMatches(p, query));
   const office = found.filter((p) => !developerTools(p));
   const development = found.filter(developerTools);
-  const adopt = matches('Laufende Git-Arbeit übernehmen Branches lokale Änderungen', query);
+  const adopt = matchesSearch(query, 'Laufende Git-Arbeit übernehmen Branches lokale Änderungen');
   return (
     <article className="hub">
       <h1>Vorlagen</h1>

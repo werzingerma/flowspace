@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Plus, Search, Pencil, Play, Workflow } from 'lucide-react';
 import {
+  matchesSearch,
   simulatedInBrowser,
   apps,
   actions,
@@ -49,10 +50,9 @@ export default function Integrations({ spaces, build, launch, openSpace, ...libr
   }, [changed]);
   const [query, search] = useState('');
   const [editing, edit] = useState<{ step: Step; id?: string }>();
-  const matches = (...values: string[]) =>
-    values.join(' ').toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de'));
+  const matches = (...values: string[]) => matchesSearch(query, ...values);
   const saved = library.savedActions.filter(({ step }) =>
-    matches(step.label, actions[step.kind].label, apps[actions[step.kind].app].name),
+    matches(step.label, apps[actions[step.kind].app].name, actions[step.kind].label),
   );
   const linked = spaces
     .map((s) => ({ space: s, links: s.links.filter((l) => matches(s.name, l.name, l.url)) }))
@@ -66,8 +66,8 @@ export default function Integrations({ spaces, build, launch, openSpace, ...libr
           action.app === id &&
           matches(
             app.name,
-            app.description,
             action.label,
+            app.description,
             action.input,
             action.output,
             action.description,

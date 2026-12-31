@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, BookmarkPlus, Copy, Plus, Search, Trash2, Unplug } from 'lucide-react';
-import { accessLabel, actions, apps, createStep, kinds, type Step } from './actions.ts';
+import {
+  accessLabel,
+  actions,
+  apps,
+  createStep,
+  matchesSearch,
+  kinds,
+  type Step,
+} from './actions.ts';
 import { connectionError, producers, sourceName, type Node } from './bindings.ts';
 import { desktop } from './adapters.ts';
 import { symbols } from './symbols.ts';
@@ -28,10 +36,7 @@ export function Palette({
   const filter = query.trim().toLocaleLowerCase('de');
   function match(step: Step) {
     const action = actions[step.kind];
-    return [step.label, action.label, apps[action.app].name]
-      .join(' ')
-      .toLocaleLowerCase('de')
-      .includes(filter);
+    return matchesSearch(filter, step.label, apps[action.app].name, action.label, action.output);
   }
   const personal = kinds
     .filter((k) => apps[actions[k].app].group === 'personal')

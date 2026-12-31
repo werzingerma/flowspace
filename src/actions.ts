@@ -221,7 +221,7 @@ const definitions = {
     textInput: true,
     access: 'file',
     app: 'calendar',
-    label: 'Kalendertermin erstellen',
+    label: 'Termin erstellen',
     button: 'Termin speichern',
     input: 'Titel, Beginn, Dauer und Beschreibung',
     output: 'Kalenderdatei (.ics)',
@@ -400,6 +400,12 @@ const definitions = {
 export type StepKind = keyof typeof definitions;
 export const actions: Record<StepKind, Action> = definitions;
 export const kinds = Object.keys(actions) as StepKind[];
+
+// Search the same way in the catalog, builder and template gallery.
+export function matchesSearch(query: string, ...values: string[]) {
+  const normalize = (text: string) => text.toLocaleLowerCase('de').replace(/[-\s]/g, '');
+  return normalize(values.join(' ')).includes(normalize(query));
+}
 export type Step = {
   id?: string;
   source?: string;
