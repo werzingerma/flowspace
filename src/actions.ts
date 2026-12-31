@@ -111,6 +111,8 @@ export function accessLabel(kind: StepKind, desktop: boolean) {
 }
 
 type Action = {
+  textInput?: boolean;
+  textOutput?: string;
   access: keyof typeof access;
   app: AppId;
   label: string;
@@ -126,6 +128,7 @@ type Action = {
 // resolve the contract from this registry, including for older snapshots.
 const definitions = {
   write: {
+    textOutput: 'Notizen',
     access: 'session',
     app: 'notes',
     label: 'Notizen erfassen',
@@ -138,6 +141,8 @@ const definitions = {
     fields: [],
   },
   format: {
+    textInput: true,
+    textOutput: 'Formatierter Text',
     access: 'session',
     app: 'notes',
     label: 'Textvorlage anwenden',
@@ -150,6 +155,7 @@ const definitions = {
     fields: ['pattern'],
   },
   export: {
+    textInput: true,
     access: 'file',
     app: 'files',
     label: 'Notizen exportieren',
@@ -172,6 +178,7 @@ const definitions = {
     fields: [],
   },
   copy: {
+    textInput: true,
     access: 'clipboard',
     app: 'clipboard',
     label: 'Notizen kopieren',
@@ -195,6 +202,7 @@ const definitions = {
     fields: ['url'],
   },
   report: {
+    textOutput: 'Tagesentwürfe',
     access: 'readGit',
     app: 'timebook',
     label: 'Tagesbericht aus Git',
@@ -242,6 +250,7 @@ const definitions = {
     fields: [],
   },
   review: {
+    textOutput: 'Commit-Vorschlag',
     access: 'review',
     app: 'git',
     label: 'Commit vorbereiten',
@@ -257,7 +266,9 @@ const definitions = {
 export type StepKind = keyof typeof definitions;
 export const actions: Record<StepKind, Action> = definitions;
 export const kinds = Object.keys(actions) as StepKind[];
-export type Step = { kind: StepKind; label: string } & Partial<Record<Field, string>>;
+export type Step = { id?: string; source?: string; kind: StepKind; label: string } & Partial<
+  Record<Field, string>
+>;
 
 export function createStep(kind: StepKind): Step {
   const action = actions[kind];

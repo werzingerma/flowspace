@@ -1,4 +1,5 @@
-import { actions, validStep, type Step } from './actions.ts';
+import { snapshot, validSteps } from './bindings.ts';
+import { actions, type Step } from './actions.ts';
 export { validStep, type Step, type StepKind } from './actions.ts';
 export type Template = { id: string; name: string; steps: Step[] };
 export type Ticket = { key: string; title: string; source?: string; repo?: string };
@@ -13,6 +14,7 @@ export type Run = {
   workflow: Template;
   cursor: number;
   notes: string;
+  outputs?: Record<string, string>;
   checked?: Record<string, string>;
   message: string;
   events: string[];
@@ -82,12 +84,12 @@ export const templates: Template[] = [
 ];
 
 export function startPersonal(workflow: Template, title: string, notes = ''): Run {
-  if (!workflow.steps.length || !workflow.steps.every(validStep) || isDevelopment(workflow))
+  if (!validSteps(workflow.steps) || isDevelopment(workflow))
     throw Error('Bitte die Workflow-Schritte prüfen.');
   return {
     id: crypto.randomUUID(),
     title: title.trim() || workflow.name,
-    workflow: structuredClone(workflow),
+    workflow: snapshot(workflow),
     notes,
     cursor: 0,
     events: ['Workflow gestartet'],
@@ -160,7 +162,7 @@ export function startRun(
   branch: string | Record<string, string>,
   editor: Run['editor'] = 'code',
 ): Run & { ticket: Ticket } {
-  if (!ticket.title.trim() || !workflow.steps.length || !workflow.steps.every(validStep))
+  if (!ticket.title.trim() || !validSteps(workflow.steps))
     throw Error('Aufgabe und Workflow prüfen.');
   // Imported refs come directly from Git. They are only compared, never created.
   const usable =
@@ -174,7 +176,7 @@ export function startRun(
     id: crypto.randomUUID(),
     title: ticket.title,
     ticket: { ...ticket },
-    workflow: structuredClone(workflow),
+    workflow: snapshot(workflow),
     paths: [...new Set(paths)],
     editor,
     branch: typeof branch === 'string' ? branch : '',

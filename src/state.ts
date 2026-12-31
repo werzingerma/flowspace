@@ -1,6 +1,7 @@
 import { desktop, samplePaths } from './adapters.ts';
 import { validStep, type Template, type Run } from './workflow.ts';
 
+import { standalone, validOutputs, validSteps } from './bindings.ts';
 import type { Step } from './actions.ts';
 import { webUrl, type WebLink } from './links.ts';
 
@@ -58,7 +59,7 @@ export function nameTaken(saved: SavedAction[], step: Step, id?: string) {
 
 export function saveAction(saved: SavedAction[], step: Step, id?: string): SavedAction[] {
   if (!validStep(step) || nameTaken(saved, step, id)) throw Error('Name und Einstellungen prüfen.');
-  const copy = { ...step, label: step.label.trim() };
+  const copy = { ...standalone(step), label: step.label.trim() };
   if (!id) return [...saved, { id: crypto.randomUUID(), step: copy }];
   if (!saved.some((a) => a.id === id)) throw Error('Aktion nicht gefunden.');
   return saved.map((a) => (a.id === id ? { id, step: copy } : a));
@@ -83,7 +84,9 @@ export function changeActions(data: Data, savedActions: SavedAction[]): Data {
 function validActions(saved: SavedAction[]) {
   return (
     Array.isArray(saved) &&
-    saved.every((a) => a?.id && validStep(a.step)) &&
+    saved.every(
+      (a) => a?.id && validStep(a.step) && a.step.id === undefined && a.step.source === undefined,
+    ) &&
     uniqueStrings(saved.map((a) => a.id)) &&
     uniqueStrings(saved.map((a) => actionName(a.step)))
   );
@@ -161,13 +164,17 @@ function validTemplate(template: Template) {
     typeof template.id === 'string' &&
     typeof template.name === 'string' &&
     Array.isArray(template.steps) &&
-    template.steps.length > 0 &&
-    template.steps.every(validStep)
+    validSteps(template.steps)
   );
 }
 
 function validRun(run: Run) {
-  if (!validTemplate(run.workflow) || !stringList(run.paths) || !stringList(run.events))
+  if (
+    !validTemplate(run.workflow) ||
+    !validOutputs(run) ||
+    !stringList(run.paths) ||
+    !stringList(run.events)
+  )
     return false;
   if (!Number.isInteger(run.cursor) || run.cursor < 0 || run.cursor > run.workflow.steps.length)
     return false;
