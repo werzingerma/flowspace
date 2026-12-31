@@ -1,8 +1,5 @@
-import { webUrl } from './links.ts';
-
-export type StepKind =
-  'report' | 'write' | 'copy' | 'web' | 'prepare' | 'editor' | 'manual' | 'check' | 'review';
-export type Step = { kind: StepKind; label: string; url?: string };
+import { actions, validStep, type Step } from './actions.ts';
+export { validStep, type Step, type StepKind } from './actions.ts';
 export type Template = { id: string; name: string; steps: Step[] };
 export type Ticket = { key: string; title: string; source?: string; repo?: string };
 export type Run = {
@@ -23,24 +20,13 @@ export type Run = {
   workspaceId?: string;
   layout?: import('./state.ts').Widget[];
 };
-export const labels: Record<StepKind, string> = {
-  report: 'Tagesbericht aus Git',
-  write: 'Notizen erfassen',
-  web: 'Web-App öffnen',
-  copy: 'Notizen kopieren',
-  prepare: 'Branch erstellen',
-  editor: 'IDE öffnen',
-  manual: 'Manueller Schritt',
-  check: 'Git-Diffs prüfen',
-  review: 'Commit vorbereiten',
-};
 export const templates: Template[] = [
   {
     id: 'dev',
     name: 'Feature entwickeln',
     steps: (['prepare', 'editor', 'manual', 'check', 'review'] as const).map((kind) => ({
       kind,
-      label: kind === 'manual' ? 'Entwicklung' : labels[kind],
+      label: kind === 'manual' ? 'Entwicklung' : actions[kind].label,
     })),
   },
   {
@@ -81,18 +67,8 @@ export const templates: Template[] = [
   },
 ];
 
-export function validStep(step: Step) {
-  return (
-    typeof step.kind === 'string' &&
-    Object.hasOwn(labels, step.kind) &&
-    typeof step.label === 'string' &&
-    !!step.label.trim() &&
-    (step.kind !== 'web' || (typeof step.url === 'string' && !!webUrl(step.url)))
-  );
-}
-
 export function startPersonal(workflow: Template, title: string, notes = ''): Run {
-  if (isDevelopment(workflow) || !workflow.steps.length || !workflow.steps.every(validStep))
+  if (!workflow.steps.length || !workflow.steps.every(validStep) || isDevelopment(workflow))
     throw Error('Bitte die Workflow-Schritte prüfen.');
   return {
     id: crypto.randomUUID(),
@@ -109,7 +85,7 @@ export function startPersonal(workflow: Template, title: string, notes = ''): Ru
 }
 
 export function isDevelopment(template: Template) {
-  return requiresRepo(template) || template.steps.some((step) => step.kind === 'review');
+  return template.steps.some((step) => actions[step.kind].context !== 'personal');
 }
 
 export function parseTicket(input: string): Ticket {
@@ -161,7 +137,7 @@ export function validBranch(s: string) {
   );
 }
 export function requiresRepo(template: Template) {
-  return template.steps.some((s) => ['prepare', 'editor', 'check'].includes(s.kind));
+  return template.steps.some((s) => actions[s.kind].context === 'repository');
 }
 export function startRun(
   ticket: Ticket,

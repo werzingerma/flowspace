@@ -1,3 +1,4 @@
+import { actions } from './actions.ts';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -18,7 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { openLink } from './links.ts';
-import { complete, labels, shortName, type StepKind, type Run } from './workflow.ts';
+import { complete, shortName, type StepKind, type Run } from './workflow.ts';
 import { inspect, perform, observe, checkDiffs, type Plan } from './adapters.ts';
 import { branchConflict, checkState, readRepositories, type Readings } from './repositories.ts';
 
@@ -33,18 +34,6 @@ export const symbols: Record<StepKind, LucideIcon> = {
   check: FileCheck2,
   review: MessageSquareCode,
 };
-const actions: Record<StepKind, string> = {
-  write: 'Notizen übernehmen',
-  copy: 'In Zwischenablage kopieren',
-  web: 'Im Browser öffnen',
-  report: 'Tagesentwürfe übernehmen',
-  prepare: 'Branch erstellen',
-  editor: 'IDE öffnen',
-  manual: 'Weiter im Workflow',
-  check: 'Diffs prüfen',
-  review: 'Abschließen',
-};
-
 export function CopyButton({ text }: { text: string }) {
   const [state, set] = useState('');
   return (
@@ -97,19 +86,6 @@ export function Execution({
     : verification === 'stale'
       ? 'Veraltet'
       : 'Stand ungeprüft';
-  const info: Record<StepKind, string> = {
-    report:
-      'Wähle Zeitraum und Repositories aus. Übernimm die bearbeiteten Tagesentwürfe in deine Notizen.',
-    prepare: 'Basis pro Repo prüfen. Bereits aktive Zielbranches werden weiterverwendet.',
-    editor: editor + ' für die ausgewählten Ordner starten.',
-    manual: 'Bestätige diesen Schritt, wenn du fertig bist.',
-    write: 'Ergänze deine Notizen im Workspace. Sie bleiben für die nächsten Schritte erhalten.',
-    copy: 'Kopiert deine aktuellen Notizen. Du kannst sie danach in eine andere App einfügen.',
-    web: 'Öffnet den Link im Standardbrowser. In der Web-App arbeitest du selbst weiter.',
-    check:
-      'git diff --check für Index und Arbeitsverzeichnis. Unversionierte Dateien und CI-Prüfungen sind ausgenommen.',
-    review: 'Text anpassen und in Git übernehmen. Commit und Push erfolgen manuell.',
-  };
   function advance(message?: string) {
     const next = complete(run, message);
     update({ cursor: next.cursor, events: next.events });
@@ -218,7 +194,7 @@ export function Execution({
                             ? run.paths.length + ' Repos'
                             : kind === 'check'
                               ? 'Git · Lokal'
-                              : labels[kind]}
+                              : actions[kind].label}
                 </small>
               </div>
             </li>
@@ -240,7 +216,7 @@ export function Execution({
           <>
             <small className="eyebrow">Aktueller Schritt</small>
             <h3>{current.label}</h3>
-            <p>{info[current.kind]}</p>
+            <p>{actions[current.kind].description}</p>
             {current.kind === 'web' && <code>{current.url}</code>}
             {current.kind === 'prepare' && plan && (
               <>
@@ -279,7 +255,7 @@ export function Execution({
                   ? 'Läuft …'
                   : current.kind === 'prepare' && !plan
                     ? 'Basis prüfen'
-                    : actions[current.kind]}
+                    : actions[current.kind].button}
               </button>
             )}
             {current.kind === 'editor' && (

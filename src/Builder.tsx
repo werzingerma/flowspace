@@ -1,7 +1,8 @@
+import { actions, apps, createStep, kinds } from './actions.ts';
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, Save, Trash2, Play } from 'lucide-react';
 import { webUrl, type WebLink } from './links.ts';
-import { validStep, labels, move, templates, type Template, type StepKind } from './workflow.ts';
+import { validStep, move, templates, type Template, type StepKind } from './workflow.ts';
 import { symbols } from './Execution.tsx';
 
 const blank = (): Template => ({ id: '', name: '', steps: [] });
@@ -48,12 +49,14 @@ export default function Builder({
   }
   function action(kind: StepKind, link?: WebLink) {
     const Icon = symbols[kind];
-    const label = link?.name ?? labels[kind];
+    const label = link?.name ?? actions[kind].label;
     return (
       <button
         key={link ? link.url + ' ' + link.name : kind}
         onClick={() =>
-          edit({ steps: [...draft.steps, { kind, label, ...(link ? { url: link.url } : {}) }] })
+          edit({
+            steps: [...draft.steps, link ? { kind, label, url: link.url } : createStep(kind)],
+          })
         }
       >
         <Icon />
@@ -143,7 +146,7 @@ export default function Builder({
                 </span>
                 <div className="stepLabel">
                   <small>
-                    {i + 1} · {labels[step.kind]}
+                    {i + 1} · {actions[step.kind].label}
                   </small>
                   {builtIn ? (
                     <strong>{step.label}</strong>
@@ -222,10 +225,7 @@ export default function Builder({
             <p>Wähle „Als Kopie anpassen“, um die Schritte zu bearbeiten und neu anzuordnen.</p>
           ) : (
             <>
-              {action('write')}
-              {action('manual')}
-              {action('copy')}
-              {action('web')}
+              {kinds.filter((k) => apps[actions[k].app].group === 'personal').map((k) => action(k))}
               {links.length > 0 && (
                 <>
                   <small className="eyebrow">
@@ -237,11 +237,9 @@ export default function Builder({
               <details>
                 <summary>Entwicklung</summary>
                 <div className="dev-actions">
-                  {action('report')}
-                  {action('prepare')}
-                  {action('editor')}
-                  {action('check')}
-                  {action('review')}
+                  {kinds
+                    .filter((k) => apps[actions[k].app].group === 'development')
+                    .map((k) => action(k))}
                 </div>
               </details>
               <p>

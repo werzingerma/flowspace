@@ -1,3 +1,4 @@
+import { actions, createStep } from './actions.ts';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -19,14 +20,7 @@ import {
   Pencil,
   Layers,
 } from 'lucide-react';
-import {
-  labels,
-  templates,
-  isDevelopment,
-  type Run,
-  type Template,
-  type StepKind,
-} from './workflow.ts';
+import { templates, isDevelopment, type Run, type Template, type StepKind } from './workflow.ts';
 import { symbols } from './Execution.tsx';
 import { WebShortcut } from './Dashboard.tsx';
 import type { Data, Workspace } from './state.ts';
@@ -45,7 +39,7 @@ type HubProps = Actions &
   };
 
 export function fromAction(kind: StepKind): Template {
-  return { id: '', name: '', steps: [{ kind, label: labels[kind] }] };
+  return { id: '', name: '', steps: [createStep(kind)] };
 }
 
 const starters = [
@@ -153,7 +147,7 @@ function Cards({ plans, build, launch }: { plans: Template[] } & Actions) {
               </span>
               <span className="description">
                 <b>{plan.name}</b>
-                <small>{plan.steps.map((s) => labels[s.kind]).join(' → ')}</small>
+                <small>{plan.steps.map((s) => actions[s.kind].label).join(' → ')}</small>
               </span>
             </button>
             <button
@@ -265,7 +259,7 @@ export function Library({
   launch,
   library,
 }: { custom?: Template[]; library: () => void } & Actions) {
-  const actions = { build, launch };
+  const cardProps = { build, launch };
   if (custom)
     return (
       <article className="hub">
@@ -278,7 +272,7 @@ export function Library({
         </div>
         <p className="intro">Bearbeite deine Abläufe oder starte einen neuen Durchlauf.</p>
         {custom.length ? (
-          <Cards plans={custom} {...actions} />
+          <Cards plans={custom} {...cardProps} />
         ) : (
           <div className="empty">
             <span className="empty-symbol">
@@ -307,11 +301,11 @@ export function Library({
         Starte einen Ablauf direkt oder öffne ihn, um eine eigene Kopie anzupassen.
       </p>
       <h2>Organisation</h2>
-      <Cards plans={personal.filter((p) => p.id !== 'timebook')} {...actions} />
+      <Cards plans={personal.filter((p) => p.id !== 'timebook')} {...cardProps} />
       <h2>Entwicklung</h2>
       <Cards
         plans={templates.filter((p) => isDevelopment(p) || p.id === 'timebook')}
-        {...actions}
+        {...cardProps}
       />
       <button className="item workspace-prompt" onClick={() => launch('adopt')}>
         <span className="tile-icon gold">
