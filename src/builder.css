@@ -213,6 +213,19 @@
 .node-tools .icon:last-child:hover {
   color: #ffa0a0;
 }
+.connection-tip {
+  padding: 12px;
+  border: 1px solid #6c5134;
+  border-radius: 10px;
+  background: #30261d;
+  overflow-wrap: anywhere;
+}
+.connection-tip small {
+  color: #ffd2a2;
+}
+.connection-tip button {
+  margin-top: 9px;
+}
 .local-mode small {
   margin-top: 7px;
 }

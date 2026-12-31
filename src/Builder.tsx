@@ -249,6 +249,7 @@ export default function Builder({
             index={selected}
             readonly={builtIn}
             change={update}
+            connectTo={(to) => edit({ steps: linkSteps(steps, selected, to) }, to)}
             shift={(to) => shift(selected, to)}
             duplicate={() => edit({ steps: duplicateStep(steps, selected) }, selected + 1)}
             remove={() => edit({ steps: steps.filter((_, i) => i !== selected) })}

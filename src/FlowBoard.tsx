@@ -57,7 +57,13 @@ export function FlowBoard({
   useEffect(() => {
     setLink(undefined);
     setOver('');
-  }, [steps, inserting]);
+  }, [steps]);
+  useEffect(() => {
+    if (inserting !== undefined) setLink(undefined);
+  }, [inserting]);
+  useEffect(() => {
+    if (!drag) setOver('');
+  }, [drag]);
   useEffect(() => {
     if (!link) return;
     const cancel = (e: KeyboardEvent) => {
@@ -70,7 +76,7 @@ export function FlowBoard({
   function begin(e: DragEvent, item: Drag) {
     e.stopPropagation();
     e.dataTransfer.effectAllowed = item.type === 'move' ? 'move' : 'copy';
-    e.dataTransfer.setData('text/plain', 'Flowspace');
+    e.dataTransfer.setData('application/x-flowspace-step', item.type);
     setLink(undefined);
     setDrag(item);
   }

@@ -54,7 +54,7 @@ export function Palette({
         draggable
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = 'copy';
-          e.dataTransfer.setData('text/plain', 'Flowspace');
+          e.dataTransfer.setData('application/x-flowspace-step', 'add');
           setDrag({ type: 'add', step });
         }}
         onDragEnd={() => setDrag(undefined)}
@@ -120,6 +120,7 @@ type InspectorProps = {
   index: number;
   readonly: boolean;
   change: (step: Node) => void;
+  connectTo: (index: number) => void;
   shift: (to: number) => void;
   duplicate: () => void;
   remove: () => void;
@@ -130,6 +131,7 @@ export function Inspector({
   index,
   readonly,
   change,
+  connectTo,
   shift,
   duplicate,
   remove,
@@ -140,6 +142,9 @@ export function Inspector({
     Icon = symbols[node.kind];
   const error = connectionError(steps, index);
   const consumers = steps.filter((s) => s.source === node.id);
+  const nextInput = steps.findIndex((s, i) => i > index && actions[s.kind].textInput);
+  const disconnected =
+    (node.kind === 'approve' || node.automatic) && !consumers.length && nextInput >= 0;
   return (
     <aside className="inspector stack" aria-label="Schritteinstellungen">
       <div className="between">
@@ -265,6 +270,20 @@ export function Inspector({
               ? 'Erzeugt nur ein Schrittergebnis. Die Notizen bleiben erhalten.'
               : 'Die Vorschau ersetzt nach deiner Bestätigung die Notizen.'}
           </small>
+        </div>
+      )}
+      {disconnected && (
+        <div className="connection-tip">
+          <small>
+            {node.kind === 'approve' ? 'Die freigegebene Fassung' : 'Das automatische Ergebnis'} ist
+            noch nicht verbunden. Schritt {nextInput + 1} verwendet „
+            {sourceName(steps, steps[nextInput])}“.
+          </small>
+          {!readonly && (
+            <button className="full" onClick={() => connectTo(nextInput)}>
+              Mit Schritt {nextInput + 1} verbinden
+            </button>
+          )}
         </div>
       )}
       <div className="port-summary">
