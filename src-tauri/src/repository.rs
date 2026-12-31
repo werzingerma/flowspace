@@ -62,8 +62,12 @@ pub fn inspect(root: &Path) -> Result<Status, String> {
     }
     let head = git(root, &["rev-parse", "--verify", "HEAD"])
         .map_err(|_| "Das Repo benötigt mindestens einen Commit.")?;
-    let branch = git(root, &["symbolic-ref", "--short", "HEAD"])
-        .map_err(|_| "Detached HEAD. Zuerst einen lokalen Branch auschecken.")?;
+    // --short can return "heads/main" when a tag is also named "main".
+    let branch = git(root, &["symbolic-ref", "HEAD"])
+        .map_err(|_| "Detached HEAD. Zuerst einen lokalen Branch auschecken.")?
+        .strip_prefix("refs/heads/")
+        .ok_or("HEAD zeigt auf keinen lokalen Branch.")?
+        .to_owned();
     let changes = git(root, &["status", "--porcelain", "--untracked-files=normal"])?
         .lines()
         .count();
@@ -270,6 +274,15 @@ pub(crate) mod tests {
             "important"
         );
     }
+    #[test]
+    fn a_matching_tag_cannot_change_the_reported_branch_or_check() {
+        let CloneDir(ref root) = fixture();
+        let checked = check(root, "main").unwrap();
+        git(root, &["tag", "main"]).unwrap();
+        assert_eq!(on_branch(root, "main").unwrap().branch, "main");
+        assert_eq!(observe(root, true).unwrap().fingerprint, Some(checked));
+    }
+
     #[test]
     fn returning_to_a_task_does_not_switch_or_discard_work() {
         let CloneDir(ref root) = fixture();
