@@ -188,7 +188,7 @@ export default function App() {
         <footer>
           <HardDrive />
           <div>
-            Lokale Sitzung<small>{desktop ? 'Desktop' : 'Browser-Vorschau'} · v0.5</small>
+            Lokale Sitzung<small>{desktop ? 'Desktop' : 'Browser-Vorschau'} · v0.6</small>
           </div>
         </footer>
       </nav>

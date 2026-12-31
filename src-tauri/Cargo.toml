@@ -1,6 +1,6 @@
 [package]
 name = "flowspace"
-version = "0.5.0"
+version = "0.6.0"
 description = "Local-first workspaces for personal workflows"
 edition = "2021"
 publish = false
