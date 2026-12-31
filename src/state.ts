@@ -47,7 +47,7 @@ export type Data = {
   currentSpace: string;
   resume: boolean;
 };
-const storageKey = 'flowspace.v4';
+const storageKey = 'flowspace.v5';
 
 function actionName(step: Step) {
   return step.label.trim().toLocaleLowerCase('de');
@@ -221,7 +221,7 @@ function validRun(run: Run) {
 export function load(storage?: Pick<Storage, 'getItem'>): { data: Data; error?: string } {
   try {
     const store = storage ?? localStorage;
-    const current = store.getItem(storageKey);
+    const current = store.getItem(storageKey) ?? store.getItem('flowspace.v4');
     const recent = current ?? store.getItem('flowspace.v3');
     const raw = recent ?? store.getItem('flowspace.v1');
     if (raw === null) return { data: initialData() };

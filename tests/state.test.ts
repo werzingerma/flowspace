@@ -198,8 +198,43 @@ test('upgrade v0.3 without touching earlier data or losing personal progress', (
     [...next.data.savedActions, ...next.data.savedActions],
     [{ id: 'bad', step: { kind: 'web', label: 'Test', url: 'file:///tmp' } }],
   ]) {
-    store.setItem('flowspace.v4', JSON.stringify({ ...next.data, savedActions: bad }));
+    store.setItem('flowspace.v5', JSON.stringify({ ...next.data, savedActions: bad }));
     assert.ok(load(store).error);
+  }
+});
+
+test('v0.4 runs keep their cursor and legacy steps without reconstructed outputs', () => {
+  const store = memoryStorage();
+  const space = createWorkspace('Studio');
+  const plan = { ...templates[2], id: 'legacy' };
+  const run = {
+    ...complete(startPersonal(plan, 'Team', 'Aktuell')),
+    workflow: plan,
+    workspaceId: space.id,
+  };
+  const data = {
+    ...initialData(),
+    spaces: [space],
+    active: run.id,
+    runs: [run],
+    custom: [plan],
+    savedActions: saveAction([], plan.steps[0]),
+  };
+  const original = JSON.stringify(data);
+  store.setItem('flowspace.v4', original);
+  const loaded = load(store);
+  assert.deepEqual(loaded, { data });
+  save({ ...loaded.data, resume: false }, store);
+  assert.equal(load(store).data.resume, false);
+  assert.equal(store.getItem('flowspace.v4'), original);
+  for (const broken of [
+    { ...run, outputs: { invented: 'later' } },
+    { ...run, workflow: { ...plan, steps: [{ kind: 'copy', label: 'copy', source: 'unknown' }] } },
+  ]) {
+    const raw = JSON.stringify({ ...data, runs: [broken] });
+    store.setItem('flowspace.v5', raw);
+    assert.ok(load(store).error);
+    assert.equal(store.getItem('flowspace.v5'), raw);
   }
 });
 
