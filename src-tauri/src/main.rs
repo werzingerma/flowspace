@@ -76,10 +76,16 @@ async fn pick_repo(app: AppHandle, trusted: State<'_, Trusted>) -> Result<Option
 }
 
 #[tauri::command]
-async fn observe(trusted: State<'_, Trusted>, path: String) -> Result<Option<Status>, String> {
+async fn observe(
+    trusted: State<'_, Trusted>,
+    path: String,
+    with_check: bool,
+) -> Result<Option<Status>, String> {
     // Restored paths are data, not permission to run Git or open a dialog.
     let (root, known) = trusted.known(&path)?;
-    known.then(|| repository::inspect(&root)).transpose()
+    known
+        .then(|| repository::observe(&root, with_check))
+        .transpose()
 }
 
 #[tauri::command]

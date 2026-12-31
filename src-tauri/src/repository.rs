@@ -1,6 +1,8 @@
 use serde::Serialize;
+use sha2::{Digest, Sha256};
+use std::io::Read;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 #[derive(Debug, Serialize)]
 pub struct Status {
@@ -8,16 +10,17 @@ pub struct Status {
     pub head: String,
     pub dirty: bool,
     pub changes: usize,
+    pub fingerprint: Option<String>,
 }
 
-pub fn git(root: &Path, args: &[&str]) -> Result<String, String> {
+fn git_command(root: &Path) -> Command {
     let mut command = Command::new("git");
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000); // CREATE_NO_WINDOW on background refresh
     }
-    let output = command
+    command
         .current_dir(root)
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_OPTIONAL_LOCKS", "0")
@@ -27,7 +30,12 @@ pub fn git(root: &Path, args: &[&str]) -> Result<String, String> {
             "core.fsmonitor=false",
             "-c",
             "core.hooksPath=",
-        ])
+        ]);
+    command
+}
+
+pub fn git(root: &Path, args: &[&str]) -> Result<String, String> {
+    let output = git_command(root)
         .args(args)
         .output()
         .map_err(|e| format!("Git konnte nicht gestartet werden: {e}"))?;
@@ -64,6 +72,7 @@ pub fn inspect(root: &Path) -> Result<Status, String> {
         head,
         dirty: changes != 0,
         changes,
+        fingerprint: None,
     })
 }
 
@@ -113,11 +122,86 @@ pub fn on_branch(root: &Path, expected: &str) -> Result<Status, String> {
     Ok(state)
 }
 
+// Stream both tracked diffs separately. Status flags alone miss edits to an already dirty file.
+fn diff_digest(root: &Path, staged: bool) -> Result<[u8; 32], String> {
+    let mut command = git_command(root);
+    command.args([
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--binary",
+        "-U0",
+    ]);
+    if staged {
+        command.arg("--cached");
+    }
+    let mut child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    let mut stdout = child.stdout.take().unwrap();
+    let mut digest = Sha256::new();
+    let mut buffer = [0; 16384];
+    loop {
+        match stdout.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(n) => digest.update(&buffer[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(e.to_string());
+            }
+        }
+    }
+    if !child.wait().map_err(|e| e.to_string())?.success() {
+        return Err("Git-Diff konnte nicht gelesen werden.".into());
+    }
+    Ok(digest.finalize().into())
+}
+
+fn fingerprint(root: &Path, status: &Status) -> Result<String, String> {
+    let mut digest = Sha256::new();
+    digest.update(status.head.as_bytes());
+    digest.update([0]);
+    digest.update(status.branch.as_bytes());
+    digest.update(diff_digest(root, true)?);
+    digest.update(diff_digest(root, false)?);
+    Ok(digest
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
+}
+
+pub fn observe(root: &Path, with_check: bool) -> Result<Status, String> {
+    let mut state = inspect(root)?;
+    if with_check {
+        state.fingerprint = Some(fingerprint(root, &state)?);
+    }
+    Ok(state)
+}
+
 pub fn check(root: &Path, expected: &str) -> Result<String, String> {
-    on_branch(root, expected)?;
-    git(root, &["diff", "--no-ext-diff", "--check"])?;
-    git(root, &["diff", "--no-ext-diff", "--cached", "--check"])?;
-    Ok("Git-Diffs geprüft (Index und Arbeitsverzeichnis).".into())
+    let before = fingerprint(root, &on_branch(root, expected)?)?;
+    git(root, &["diff", "--no-ext-diff", "--no-textconv", "--check"])?;
+    git(
+        root,
+        &[
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--cached",
+            "--check",
+        ],
+    )?;
+    if before != fingerprint(root, &on_branch(root, expected)?)? {
+        return Err("Während der Prüfung geändert. Bitte erneut prüfen.".into());
+    }
+    Ok(before)
 }
 
 #[cfg(test)]
@@ -196,7 +280,10 @@ mod tests {
         let live = on_branch(root, "hotfix").unwrap();
         assert_eq!(live.changes, 2);
         assert!(live.dirty);
-        assert_eq!(fs::read_to_string(root.join("file")).unwrap(), "in progress");
+        assert_eq!(
+            fs::read_to_string(root.join("file")).unwrap(),
+            "in progress"
+        );
     }
 
     #[test]
@@ -208,6 +295,28 @@ mod tests {
         assert!(check(root, "main").is_err());
         git(root, &["add", "file"]).unwrap();
         assert!(check(root, "main").is_err());
+    }
+
+    #[test]
+    fn evidence_tracks_content_staging_branch_and_head() {
+        let CloneDir(ref root) = fixture();
+        let latest = || observe(root, true).unwrap().fingerprint.unwrap();
+        assert!(observe(root, false).unwrap().fingerprint.is_none());
+        let clean = check(root, "main").unwrap();
+        assert_eq!(clean, latest());
+        fs::write(root.join("file"), "first").unwrap();
+        let first = check(root, "main").unwrap();
+        assert_ne!(clean, first);
+        fs::write(root.join("file"), "other").unwrap();
+        let second = latest();
+        assert_ne!(first, second);
+        git(root, &["add", "file"]).unwrap();
+        assert_ne!(second, latest());
+        git(root, &["commit", "-m", "next"]).unwrap();
+        let committed = latest();
+        assert_ne!(clean, committed);
+        git(root, &["switch", "-c", "another"]).unwrap();
+        assert_ne!(committed, latest());
     }
 
     #[test]

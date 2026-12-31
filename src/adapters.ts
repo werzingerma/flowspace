@@ -17,7 +17,7 @@ export async function existingStatus(path: string) {
 }
 export async function observe(run: Run, path: string) {
   if (run.example || !desktop) return inspect(run, path);
-  return invoke<Status | null>('observe', { path });
+  return invoke<Status | null>('observe', { path, withCheck: false });
 }
 export async function inspect(run: Run, path: string) {
   if (run.example || !desktop) {
@@ -45,7 +45,10 @@ export async function perform(run: Run, path: string, state?: Status) {
     await invoke('open_editor', { path, editor, branch });
     return 'Editor gestartet';
   }
-  if (kind === 'check') return invoke<string>('check', { path, branch });
+  if (kind === 'check') {
+    await invoke<string>('check', { path, branch });
+    return 'Git-Diffs geprüft';
+  }
   throw Error('Bitte zuerst die Basis prüfen.');
 }
 export async function lookup(ticket: Ticket): Promise<string> {
