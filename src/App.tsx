@@ -13,8 +13,16 @@ import {
 } from 'lucide-react';
 import { desktop } from './adapters.ts';
 import { templates, type Run, type Template } from './workflow.ts';
-import { changeTemplates, load, save, removeWorkspace, type Workspace } from './state.ts';
-import { Apps, Overview, HistoryView, Library } from './Library.tsx';
+import {
+  changeTemplates,
+  load,
+  save,
+  removeWorkspace,
+  type SavedAction,
+  type Workspace,
+} from './state.ts';
+import Integrations from './Integrations.tsx';
+import { Overview, HistoryView, Library } from './Library.tsx';
 import Dashboard, { WorkspaceEditor, Dialog } from './Dashboard.tsx';
 import Builder from './Builder.tsx';
 import NewTask from './NewTask.tsx';
@@ -41,7 +49,7 @@ export default function App() {
         : 'Übersicht',
   );
   const [editing, edit] = useState<Workspace | 'new'>();
-  const [dialog, launch] = useState('');
+  const [dialog, launch] = useState<string | Template>('');
   const [draft, setDraft] = useState<Template>();
   const [revision, reset] = useState(0);
   const [dirty, flag] = useState(false);
@@ -106,6 +114,10 @@ export default function App() {
     set((d) => ({ ...d, paths: [...new Set([...d.paths, p])] }));
   }
   const actions = { build, launch, showRun, library, openSpace, create };
+  const actionLibrary = {
+    savedActions: data.savedActions,
+    changeActions: (savedActions: SavedAction[]) => set((d) => ({ ...d, savedActions })),
+  };
   const current =
     page === 'Durchlauf'
       ? run?.title
@@ -224,7 +236,13 @@ export default function App() {
           <Library custom={page === 'Meine Workflows' ? data.custom : undefined} {...actions} />
         )}
         {page === 'Apps & Integrationen' && (
-          <Apps spaces={data.spaces} build={build} openSpace={openSpace} />
+          <Integrations
+            spaces={data.spaces}
+            build={build}
+            launch={launch}
+            openSpace={openSpace}
+            {...actionLibrary}
+          />
         )}
         {page === 'Verlauf' && <HistoryView data={data} showRun={showRun} />}
         {page === 'Einstellungen' && (
@@ -241,13 +259,13 @@ export default function App() {
             </label>
             <h2>Lokale Daten</h2>
             <p>
-              Flowspace speichert Workspaces, Web-Adressen, Notizen und Workflow-Verläufe
+              Flowspace speichert Workspaces, Aktionen, Web-Adressen, Notizen und Workflow-Verläufe
               unverschlüsselt in diesem Profil. Trage keine Passwörter oder Zugriffsschlüssel ein.
             </p>
             <p className="intro">
               {desktop
                 ? 'Für Git-Zugriff ist in jeder Sitzung eine Freigabe erforderlich.'
-                : 'Git und Editorstarts werden in der Browser-Vorschau simuliert. Web-Links und die Zwischenablage sind aktiv.'}
+                : 'Git und Editorstarts werden in der Browser-Vorschau simuliert. Web-Links, Zwischenablage und Downloads sind aktiv.'}
             </p>
           </article>
         )}
@@ -351,8 +369,8 @@ export default function App() {
       )}
       {dialog && (
         <NewTask
-          plans={plans}
-          initial={dialog}
+          plans={typeof dialog === 'string' ? plans : [dialog]}
+          initial={typeof dialog === 'string' ? dialog : dialog.id}
           spaces={data.spaces}
           currentSpace={space?.id}
           paths={data.paths}

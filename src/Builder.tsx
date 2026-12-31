@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, Save, Trash2, Play } from 'lucide-react';
 import { type WebLink } from './links.ts';
 import { validStep, move, templates, type Template, type StepKind } from './workflow.ts';
-import { symbols } from './Execution.tsx';
+import { symbols } from './symbols.ts';
 
 const blank = (): Template => ({ id: '', name: '', steps: [] });
 type Props = {

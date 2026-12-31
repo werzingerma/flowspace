@@ -254,3 +254,9 @@ export function validStep(value: unknown): value is Step {
     return typeof text === 'string' && fields[key].valid(text);
   });
 }
+
+export function actionDescription(kind: StepKind, desktop: boolean) {
+  if (kind === 'export' && !desktop)
+    return 'Fordert einen Download der aktuellen Notizen im Browser an.';
+  return actions[kind].description;
+}

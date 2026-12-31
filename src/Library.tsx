@@ -5,24 +5,17 @@ import {
   Plus,
   ChevronRight,
   PanelsTopLeft,
-  Globe,
   Workflow,
-  ClipboardCopy,
-  NotebookPen,
   GitBranch,
   ListChecks,
   BookOpenText,
-  Hand,
-  Monitor,
-  Clock,
   History,
   Play,
   Pencil,
   Layers,
 } from 'lucide-react';
 import { templates, isDevelopment, type Run, type Template, type StepKind } from './workflow.ts';
-import { symbols } from './Execution.tsx';
-import { WebShortcut } from './Dashboard.tsx';
+import { symbols } from './symbols.ts';
 import type { Data, Workspace } from './state.ts';
 
 type Actions = {
@@ -38,7 +31,7 @@ type HubProps = Actions &
     library: () => void;
   };
 
-export function fromAction(kind: StepKind): Template {
+function fromAction(kind: StepKind): Template {
   return { id: '', name: '', steps: [createStep(kind)] };
 }
 
@@ -48,21 +41,6 @@ const starters = [
   ['manual', 'Manueller Schritt', 'Auf Bestätigung warten', 'violet'],
   ['copy', 'Zwischenablage', 'Notizen kopieren', 'gold'],
 ] as const;
-const tools = [
-  [
-    'web',
-    'Web-Apps',
-    'Hinterlege einen HTTPS-Link. Ein Klick öffnet die Seite in deinem Browser.',
-    Globe,
-  ],
-  ['write', 'Notizen', 'Sammle Text und Links direkt im Durchlauf.', NotebookPen],
-  ['copy', 'Zwischenablage', 'Übernimm deine Notizen in eine beliebige andere App.', ClipboardCopy],
-  ['manual', 'Manuelle Bestätigung', 'Halte den Ablauf an, bis du bereit bist.', Hand],
-  ['report', 'Zeiterfassung', 'Erstelle Tagesentwürfe aus deinen lokalen Git-Commits.', Clock],
-  ['prepare', 'Git', 'Bereite Branches vor und prüfe lokale Änderungen.', GitBranch],
-  ['editor', 'VS Code und IntelliJ IDEA', 'Öffne ausgewählte Repositories im Editor.', Monitor],
-] as const;
-
 export function RunList({
   runs,
   showRun,
@@ -317,71 +295,6 @@ export function Library({
         </span>
         <ArrowRight />
       </button>
-    </article>
-  );
-}
-
-export function Apps({
-  spaces,
-  build,
-  openSpace,
-}: {
-  spaces: Workspace[];
-  build: Actions['build'];
-  openSpace: (s: Workspace) => void;
-}) {
-  const linked = spaces.filter((s) => s.links.length);
-  return (
-    <article className="hub">
-      <h1>Apps & Integrationen</h1>
-      <p className="intro">
-        Wähle eine Aktion als ersten Schritt. Web-Apps öffnest du über Links, die du im Workspace
-        hinterlegst.
-      </p>
-      {linked.map((s) => (
-        <section key={s.id}>
-          <div className="between heading">
-            <h2>{s.name}</h2>
-            <button className="icon" onClick={() => openSpace(s)}>
-              Zum Workspace
-              <ChevronRight />
-            </button>
-          </div>
-          <div className="links-list">
-            {s.links.map((l) => (
-              <div className="row" key={l.url}>
-                <WebShortcut link={l} />
-                <button
-                  className="icon"
-                  title="Als ersten Workflow-Schritt verwenden"
-                  aria-label={'Workflow mit ' + l.name + ' erstellen'}
-                  onClick={() =>
-                    build(
-                      { id: '', name: '', steps: [{ kind: 'web', label: l.name, url: l.url }] },
-                      s,
-                    )
-                  }
-                >
-                  <Plus />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
-      <h2>Verfügbare Aktionen</h2>
-      <div className="catalog">
-        {tools.map(([kind, name, desc, Icon]) => (
-          <button className="source" key={kind} onClick={() => build(fromAction(kind))}>
-            <span className="tile-icon violet">
-              <Icon />
-            </span>
-            <Plus />
-            <b>{name}</b>
-            <small>{desc}</small>
-          </button>
-        ))}
-      </div>
     </article>
   );
 }

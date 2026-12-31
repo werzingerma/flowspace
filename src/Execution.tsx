@@ -1,4 +1,4 @@
-import { actions } from './actions.ts';
+import { actionDescription, actions } from './actions.ts';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -7,37 +7,14 @@ import {
   ArrowRight,
   Copy,
   CircleCheck,
-  GitBranch,
-  MessageSquareCode,
-  Monitor,
   FileCheck2,
-  CalendarDays,
-  Pause,
-  Globe,
-  NotebookPen,
-  ClipboardCopy,
-  FileDown,
-  TextQuote,
-  type LucideIcon,
 } from 'lucide-react';
+import { symbols } from './symbols.ts';
 import { executeStep, renderNotes } from './execute.ts';
-import { complete, shortName, type StepKind, type Run } from './workflow.ts';
+import { complete, shortName, type Run } from './workflow.ts';
 import { desktop, type Plan } from './adapters.ts';
 import { branchConflict, checkState, type Readings } from './repositories.ts';
 
-export const symbols: Record<StepKind, LucideIcon> = {
-  write: NotebookPen,
-  export: FileDown,
-  format: TextQuote,
-  web: Globe,
-  copy: ClipboardCopy,
-  report: CalendarDays,
-  prepare: GitBranch,
-  editor: Monitor,
-  manual: Pause,
-  check: FileCheck2,
-  review: MessageSquareCode,
-};
 export function CopyButton({ text }: { text: string }) {
   const [state, set] = useState('');
   return (
@@ -179,11 +156,7 @@ export function Execution({
           <>
             <small className="eyebrow">Aktueller Schritt</small>
             <h3>{current.label}</h3>
-            <p>
-              {current.kind === 'export' && !desktop
-                ? 'Fordert einen Download der aktuellen Notizen im Browser an.'
-                : actions[current.kind].description}
-            </p>
+            <p>{actionDescription(current.kind, desktop)}</p>
             {current.kind === 'format' && (
               <pre className="action-preview" aria-label="Vorschau der Notizen">
                 {renderNotes(current.pattern!, run)}
