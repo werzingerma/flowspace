@@ -9,8 +9,9 @@ export function MailPanel(props: PanelProps) {
   const { run, update, busy } = props;
   const { step, error, clear, attempt, finish } = usePanel(props);
   const [opened, mark] = useState<string>();
-  const recipient = run.form?.recipient ?? step.recipient ?? '';
-  const subject = run.form?.subject ?? (step.subject || run.title.replace(/[\r\n]+/g, ' '));
+  const form = run.form?.kind === 'mail' ? run.form : undefined;
+  const recipient = form?.recipient ?? step.recipient ?? '';
+  const subject = form?.subject ?? (step.subject || run.title.replace(/[\r\n]+/g, ' '));
   const body = inputText(run);
   const draft = { recipient, subject, body };
   let link = '',

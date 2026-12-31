@@ -129,6 +129,8 @@ export async function executeStep(
           )
             throw Error('Bitte den Commit-Vorschlag für die nächsten Schritte ausfüllen.');
           return done(step.label, outputPatch(run, run.message));
+        case 'calendar':
+          throw Error('Bitte den Termin prüfen und speichern.');
         case 'mail':
           throw Error('Bitte die Übergabe an die Mail-App bestätigen.');
         case 'import':

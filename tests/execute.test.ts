@@ -247,3 +247,12 @@ test('an email action never opens a client on launch or through the generic step
   assert.equal(validStep({ ...createStep('mail'), subject: 'x\nBcc: other' }), false);
   assert.equal(validStep({ ...createStep('mail'), recipient: 'a@example.org?cc=x' }), false);
 });
+
+test('calendar actions never run automatically or accept invalid durations', async () => {
+  const step = createStep('calendar');
+  assert.equal(validStep({ ...step, minutes: '0' }), false);
+  assert.equal(validStep({ ...step, automatic: true }), false);
+  const run = personal(step);
+  assert.equal(advanceLocal(run).cursor, 0);
+  assert.equal((await executeStep(run, {})).status, 'failed');
+});

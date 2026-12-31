@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { approvalStatus } from './approval.ts';
 import { actions } from './actions.ts';
+import { CalendarPanel } from './CalendarPanel.tsx';
 import { MailPanel } from './MailPanel.tsx';
 import { SourcePanel } from './SourcePanel.tsx';
 import Approval from './Approval.tsx';
@@ -159,6 +160,9 @@ export default function RunView({
             <FolderGit2 />
             <span>{hint}</span>
           </div>
+        )}
+        {panel === 'calendar' && (
+          <CalendarPanel key={run.cursor} run={run} update={update} busy={busy} setBusy={setBusy} />
         )}
         {panel === 'mail' && (
           <MailPanel key={run.cursor} run={run} update={update} busy={busy} setBusy={setBusy} />

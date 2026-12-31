@@ -35,6 +35,10 @@
 .handoff .between > button:last-child {
   margin-left: auto;
 }
+.handoff-fields input {
+  color-scheme: dark;
+  min-width: 0;
+}
 .handoff-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

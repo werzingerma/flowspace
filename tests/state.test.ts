@@ -335,3 +335,33 @@ test('keep unfinished mail headers only with the current step, separate from the
   save({ ...data, runs: [{ ...run, form: draft, cursor: 1 }] }, store);
   assert.ok(load(store).error);
 });
+
+test('restore partial calendar details and reject other form types on the same step', () => {
+  const store = memoryStorage();
+  const plan = {
+    id: 'a',
+    name: 'Planung',
+    steps: [{ kind: 'calendar' as const, label: 'Termin', minutes: '45', place: 'Büro' }],
+  };
+  const run = startPersonal(plan, 'Team', 'Ideen');
+  const draft = {
+    kind: 'calendar' as const,
+    stepId: run.workflow.steps[0].id!,
+    title: 'Termin',
+    minutes: '',
+    startsAt: '2027-01-03T10:00',
+    place: 'Raum 9',
+  };
+  const data = { ...initialData(), runs: [{ ...run, form: draft }] };
+  save(data, store);
+  assert.deepEqual(load(store), { data });
+  assert.equal(plan.steps[0].place, 'Büro');
+  save(
+    {
+      ...data,
+      runs: [{ ...run, form: { kind: 'mail', stepId: draft.stepId, recipient: '', subject: '' } }],
+    },
+    store,
+  );
+  assert.ok(load(store).error);
+});

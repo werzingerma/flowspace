@@ -92,12 +92,7 @@ export function validOutputs(run: Run) {
   } = run;
   if (outputs !== undefined && (!outputs || typeof outputs !== 'object' || Array.isArray(outputs)))
     return false;
-  if (
-    steps.some(
-      (s) =>
-        (s.kind === 'approve' || s.kind === 'mail' || actions[s.kind].panel === 'source') && !s.id,
-    )
-  )
+  if (steps.some((s) => actions[s.kind].panel && actions[s.kind].panel !== 'report' && !s.id))
     return false;
   const past = steps.slice(0, cursor);
   if (

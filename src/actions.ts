@@ -1,3 +1,4 @@
+import { validDuration, validPlace } from './calendar.ts';
 import { validRecipient } from './mail.ts';
 import { validRepo } from './sources.ts';
 import { webUrl } from './links.ts';
@@ -27,6 +28,11 @@ export const apps = {
   files: {
     name: 'Dateien',
     description: 'Lies lokale Textdateien ein oder sichere Ergebnisse als Markdown und Text.',
+    group: 'personal',
+  },
+  calendar: {
+    name: 'Kalender',
+    description: 'Bereite Termine für deine Kalender-App vor.',
     group: 'personal',
   },
   mail: {
@@ -64,6 +70,22 @@ export type AppId = keyof typeof apps;
 export const appIds = Object.keys(apps) as AppId[];
 
 export const fields = {
+  minutes: {
+    label: 'Dauer in Minuten',
+    placeholder: '30',
+    initial: '30',
+    error: 'Ganze Minuten von 1 bis 1440 angeben.',
+    hint: 'Beginn und Dauer kannst du im Durchlauf anpassen.',
+    valid: validDuration,
+  },
+  place: {
+    label: 'Ort (optional)',
+    placeholder: 'Raum oder Videolink',
+    initial: '',
+    error: 'Bitte einen einzeiligen Ort eingeben.',
+    hint: 'Wird in der Kalenderdatei gespeichert.',
+    valid: validPlace,
+  },
   recipient: {
     label: 'Empfänger (optional)',
     placeholder: 'team@example.org',
@@ -144,13 +166,13 @@ export function simulatedInBrowser(kind: StepKind) {
 
 export function accessLabel(kind: StepKind, desktop: boolean) {
   if (!desktop && simulatedInBrowser(kind)) return 'Simulation im Browser';
-  if (!desktop && kind === 'export') return 'Browser-Download';
+  if (!desktop && (kind === 'export' || kind === 'calendar')) return 'Browser-Download';
   if (!desktop && kind === 'review') return access.session.label;
   return access[actions[kind].access].label;
 }
 
 type Action = {
-  panel?: 'mail' | 'source' | 'approval' | 'report';
+  panel?: 'calendar' | 'mail' | 'source' | 'approval' | 'report';
   textInput?: boolean;
   textOutput?: string;
   access: keyof typeof access;
@@ -193,6 +215,20 @@ const definitions = {
       'Prüfe den neuen Text. Erst mit deiner Bestätigung wird er in die Notizen übernommen.',
     context: 'personal',
     fields: ['pattern'],
+  },
+  calendar: {
+    panel: 'calendar',
+    textInput: true,
+    access: 'file',
+    app: 'calendar',
+    label: 'Kalendertermin erstellen',
+    button: 'Termin speichern',
+    input: 'Titel, Beginn, Dauer und Beschreibung',
+    output: 'Kalenderdatei (.ics)',
+    description:
+      'Plane einen Termin in deiner Zeitzone. Öffne die gespeicherte Datei in deiner Kalender-App. Es werden keine Einladungen verschickt.',
+    context: 'personal',
+    fields: ['minutes', 'place'],
   },
   mail: {
     panel: 'mail',

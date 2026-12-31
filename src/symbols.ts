@@ -12,6 +12,7 @@ import {
   ClipboardCopy,
   FileDown,
   FileUp,
+  CalendarPlus,
   Mail,
   PackageOpen,
   TextQuote,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 export const symbols: Record<StepKind, LucideIcon> = {
   write: NotebookPen,
+  calendar: CalendarPlus,
   mail: Mail,
   import: FileUp,
   release: PackageOpen,
