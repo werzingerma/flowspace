@@ -1,0 +1,71 @@
+# Architecture and decisions
+
+Flowspace runs one local desktop application per user. The browser build supports
+design and testing with a simulated adapter. The two share a workflow model.
+
+```mermaid
+flowchart TD
+  subgraph Device["User's machine"]
+    WS["Workspace and widgets"] <--> Run["Run snapshot and step cursor"]
+    Editor["Template editor"] -->|copy on start| Run
+    Run <--> Store["Versioned local storage"]
+    WS --> Ticket["Ticket parser"]
+    Run -->|explicit action| Port["Typed adapter"]
+    Port --> Demo["Browser simulation"]
+    Port --> Native["Tauri commands"]
+    Native --> Git["Git in selected clones"]
+    Native --> IDE["Editor process"]
+  end
+  Ticket -->|optional public lookup| GH["GitHub Issues API"]
+```
+
+## Boundaries
+
+| Component | Owns | Excludes |
+| --- | --- | --- |
+| Workspace | Layout, selection and presentation | Dispatch on render |
+| Template | Ordered list of named steps and instructions | Credentials, executable commands |
+| Run | Snapshot, ticket, repositories, step position, notes and results | Mutating the underlying template |
+| Desktop adapter | Folder selection, Git inspection, branch creation, editor launch | Shell evaluation or server-side jobs |
+| Issue lookup | Public GitHub issue title when requested | Browser cookies and credentials |
+
+The interface uses React and TypeScript. Tauri 2 exposes a small command surface
+to the bundled UI. Only trusted, user-selected clones should be registered. Git
+and editors can use local configuration, extensions and filters. Treat a new
+checkout as executable software. Neither imported ticket text nor a workflow
+label chooses an executable. Browser simulation never invokes native actions.
+
+## Execution
+
+```mermaid
+stateDiagram-v2
+  [*] --> Ready
+  Ready --> Running: confirm action
+  Running --> Ready: failure or partial success
+  Running --> Waiting: next step is manual
+  Waiting --> Ready: resume
+  Ready --> Completed: last step acknowledged
+  Completed --> [*]
+```
+
+The cursor is the first incomplete step. An attempt operates on a snapshot.
+Advancing is explicit. The UI never retries writes on startup. A multi-repository
+operation can partially succeed. Reinspect the current branch before retrying,
+leave other branches untouched and never roll back by deleting work. Local checks
+are point-in-time evidence. A subsequent change can invalidate them.
+
+## Data lifecycle
+
+Keep the initial schema small and versioned in WebView storage. This enables
+resumption without a service. Data is local and unencrypted, including ticket text,
+paths and notes. Do not paste credentials. Browser and desktop storage are separate.
+Moving to SQLite is justified when history, migrations or parallel writers require
+transactions. Future provider tokens belong in the OS credential store.
+
+## Evolution
+
+Introduce capability contracts one action at a time. Each will declare typed inputs,
+effects, permissions and failure modes. A template can then bind a generic check
+to a provider. Plugins, unrestricted embedded web content, team sync and model
+providers require separate trust boundaries. Keep remote content out of the
+privileged window. Export templates without credentials, local paths or run data.
