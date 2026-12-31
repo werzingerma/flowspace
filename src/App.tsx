@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   Plus,
   ChevronRight,
-  GitBranch,
   ListChecks,
   BookOpenText,
   GripVertical,
@@ -21,7 +20,8 @@ import {
   Settings2,
 } from 'lucide-react';
 import { desktop } from './adapters.ts';
-import { move, shortName, templates, type Run } from './workflow.ts';
+import { Repositories, useRepositories } from './Repositories.tsx';
+import { move, templates, type Run } from './workflow.ts';
 import { load, save, type Widget } from './state.ts';
 import NewTask from './NewTask.tsx';
 import { Execution, CopyButton } from './Execution.tsx';
@@ -45,6 +45,7 @@ export default function App() {
   const plans = [...templates, ...data.custom];
   const { layout, runs, active } = data;
   const run = runs.find((r) => r.id === active) ?? runs[0];
+  const git = useRepositories(page === 'Workspace' ? run : undefined, busy);
   const preview = !desktop || (page === 'Workspace' && run?.example);
   useEffect(() => {
     if (start.error) return;
@@ -81,25 +82,7 @@ export default function App() {
           </>
         );
       case 'repos':
-        return (
-          <>
-            {run.paths.map((p) => (
-              <div key={p} className="path" title={p}>
-                <FolderGit2 />
-                {shortName(p)}
-              </div>
-            ))}
-            {run.paths.length ? (
-              <div className="code">
-                <GitBranch />
-                <code>{run.branch}</code>
-                <CopyButton text={run.branch} />
-              </div>
-            ) : (
-              <p>Keine Repositories benötigt.</p>
-            )}
-          </>
-        );
+        return <Repositories key={run.id} run={run} {...git} busy={busy} setBusy={setBusy} />;
       case 'notes':
         return (
           <textarea

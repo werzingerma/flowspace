@@ -1,16 +1,25 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import type { Run, Ticket } from './workflow.ts';
+import { awaitingPreparation, targetBranch, type Status } from './repositories.ts';
 
 export const desktop = isTauri();
 export const samplePaths = ['demo/backend-service', 'demo/frontend-app', 'demo/auth-library'];
-export type Status = { head: string; branch: string; dirty: boolean; changes: number };
+
 export type Plan = Record<string, Status>;
 
 export function pickRepo() {
   return invoke<string | null>('pick_repo');
 }
+export async function observe(run: Run, path: string) {
+  if (run.example || !desktop) return inspect(run, path);
+  return invoke<Status | null>('observe', { path });
+}
 export async function inspect(run: Run, path: string) {
-  if (run.example || !desktop) return { head: '36c2e67', branch: 'main', dirty: false, changes: 0 };
+  if (run.example || !desktop) {
+    const branch = awaitingPreparation(run) ? 'main' : targetBranch(run, path);
+    const changes = run.example && path === run.paths[0] ? 2 : 0;
+    return { head: '36c2e67', branch, dirty: changes > 0, changes };
+  }
   return invoke<Status>('inspect', { path });
 }
 export async function perform(run: Run, path: string, state?: Status) {
