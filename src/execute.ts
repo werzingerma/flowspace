@@ -1,0 +1,114 @@
+import { validStep } from './actions.ts';
+import { inspect, perform, observe, checkDiffs, type Plan } from './adapters.ts';
+import { openLink } from './links.ts';
+import { checkState, hasPassedCheck, readRepositories } from './repositories.ts';
+import { complete, shortName, type Run } from './workflow.ts';
+
+const adapters = {
+  inspect,
+  perform,
+  observe,
+  checkDiffs,
+  openLink,
+  copy: (text: string) => navigator.clipboard.writeText(text),
+};
+
+export type ActionResult =
+  | { status: 'prepared'; plan: Plan }
+  | { status: 'done'; changes: Partial<Run> }
+  | { status: 'failed'; error: string; feedback: string[]; changes: Partial<Run> };
+
+function requireNotes(notes: string) {
+  if (!notes.trim()) throw Error('Bitte zuerst die Notizen ausfüllen.');
+  return notes;
+}
+
+// A recheck is independent of the current step, including after completion.
+// Return only the changed fields so concurrent UI edits survive asynchronous work.
+export async function executeStep(
+  run: Run,
+  { plan, recheck = false }: { plan?: Plan; recheck?: boolean } = {},
+  overrides: Partial<typeof adapters> = {},
+): Promise<ActionResult> {
+  const ports = { ...adapters, ...overrides };
+  const step = run.workflow.steps[run.cursor];
+  const checking = recheck || step?.kind === 'check';
+  const feedback: string[] = [];
+  function done(message: string): ActionResult {
+    const { cursor, events } = complete(run, message);
+    return { status: 'done', changes: { cursor, events } };
+  }
+
+  try {
+    if (!recheck) {
+      if (!validStep(step)) throw Error('Bitte die Aktion prüfen.');
+      const kind = step.kind;
+      switch (kind) {
+        case 'web':
+          await ports.openLink(step.url!);
+          return done(step.label + ' · Link aufgerufen');
+        case 'write':
+          requireNotes(run.notes);
+          return done(step.label + ' · Notizen übernommen');
+        case 'copy':
+          await ports.copy(requireNotes(run.notes));
+          return done(step.label + ' · Kopiert');
+        case 'manual':
+          return done(step.label + ' · Manuell bestätigt');
+        case 'review':
+          // The editor can still change files while this window has focus.
+          if (hasPassedCheck(run)) {
+            const live = await readRepositories(run.paths, (path) => ports.observe(run, path));
+            if (checkState(run, live) !== 'current')
+              throw Error('Git-Stand geändert oder nicht verfügbar. Diffs erneut prüfen.');
+          }
+          return done(step.label);
+        case 'report':
+          throw Error('Bitte zuerst die Tagesentwürfe übernehmen.');
+        case 'prepare':
+          if (!plan) {
+            const bases: Plan = {};
+            for (const path of run.paths) bases[path] = await ports.inspect(run, path);
+            return { status: 'prepared', plan: bases };
+          }
+          break;
+        case 'check':
+        case 'editor':
+          break;
+        default:
+          throw Error('Unbekannte Aktion ' + (kind satisfies never));
+      }
+    }
+
+    if (!run.paths.length) throw Error('Bitte ein Repository auswählen.');
+    const checked: Record<string, string> = {};
+    for (const path of run.paths) {
+      try {
+        if (checking) {
+          checked[path] = await ports.checkDiffs(run, path);
+          feedback.push(shortName(path) + ' · Diffs geprüft');
+        } else
+          feedback.push(shortName(path) + ' · ' + (await ports.perform(run, path, plan?.[path])));
+      } catch (e) {
+        throw Error(shortName(path) + ' · ' + String(e));
+      }
+    }
+    const event = (recheck ? 'Diffs erneut geprüft' : step.label) + ' — ' + feedback.join(', ');
+    if (!checking) return done(event);
+    return {
+      status: 'done',
+      changes: { cursor: run.cursor + (recheck ? 0 : 1), checked, events: [...run.events, event] },
+    };
+  } catch (e) {
+    const error = String(e);
+    return {
+      status: 'failed',
+      error,
+      feedback,
+      changes: {
+        ...(checking ? { checked: undefined } : {}),
+        events: [...run.events, ...feedback, 'Abgebrochen: ' + error],
+      },
+    };
+  }
+}

@@ -18,10 +18,10 @@ import {
   ClipboardCopy,
   type LucideIcon,
 } from 'lucide-react';
-import { openLink } from './links.ts';
+import { executeStep } from './execute.ts';
 import { complete, shortName, type StepKind, type Run } from './workflow.ts';
-import { inspect, perform, observe, checkDiffs, type Plan } from './adapters.ts';
-import { branchConflict, checkState, readRepositories, type Readings } from './repositories.ts';
+import { type Plan } from './adapters.ts';
+import { branchConflict, checkState, type Readings } from './repositories.ts';
 
 export const symbols: Record<StepKind, LucideIcon> = {
   write: NotebookPen,
@@ -92,63 +92,21 @@ export function Execution({
   }
   async function execute(recheck = false) {
     if ((!current && !recheck) || busy || (!recheck && current.kind === 'report')) return;
-    const checking = recheck || current.kind === 'check';
     setBusy(true);
     setError('');
     setResults([]);
-    const feedback: string[] = [];
     try {
-      if (!checking && current.kind === 'web') {
-        await openLink(current.url ?? '');
-        advance(current.label + ' · Link aufgerufen');
+      const result = await executeStep(run, { plan, recheck });
+      if (result.status === 'prepared') {
+        setPlan(result.plan);
         return;
       }
-      if (!checking && (current.kind === 'write' || current.kind === 'copy')) {
-        if (!run.notes.trim()) throw Error('Bitte zuerst die Notizen ausfüllen.');
-        if (current.kind === 'copy') await navigator.clipboard.writeText(run.notes);
-        advance(current.label + (current.kind === 'copy' ? ' · Kopiert' : ' · Notizen übernommen'));
-        return;
+      if (result.status === 'failed') {
+        setPlan(undefined);
+        setError(result.error);
+        setResults(result.feedback);
       }
-      if (!checking && (current.kind === 'manual' || current.kind === 'review')) {
-        // The editor can still change files while this window has focus.
-        if (current.kind === 'review' && verification !== 'none') {
-          const live = await readRepositories(run.paths, (path) => observe(run, path));
-          if (checkState(run, live) !== 'current')
-            throw Error('Git-Stand geändert oder nicht verfügbar. Diffs erneut prüfen.');
-        }
-        advance(current.kind === 'manual' ? current.label + ' · Manuell bestätigt' : undefined);
-        return;
-      }
-      if (!checking && current.kind === 'prepare' && !plan) {
-        const bases: Plan = {};
-        for (const path of run.paths) bases[path] = await inspect(run, path);
-        setPlan(bases);
-        return;
-      }
-      const checked: Record<string, string> = {};
-      for (const path of run.paths) {
-        try {
-          if (checking) {
-            checked[path] = await checkDiffs(run, path);
-            feedback.push(shortName(path) + ' · Diffs geprüft');
-          } else feedback.push(shortName(path) + ' · ' + (await perform(run, path, plan?.[path])));
-        } catch (e) {
-          throw Error(shortName(path) + ' · ' + String(e));
-        }
-      }
-      const event =
-        (recheck ? 'Diffs erneut geprüft' : current.label) + ' — ' + feedback.join(', ');
-      if (checking)
-        update({ cursor: run.cursor + (recheck ? 0 : 1), checked, events: [...run.events, event] });
-      else advance(event);
-    } catch (e) {
-      setPlan(undefined);
-      setResults(feedback);
-      setError(String(e));
-      update({
-        ...(checking ? { checked: undefined } : {}),
-        events: [...run.events, ...feedback, 'Abgebrochen: ' + String(e)],
-      });
+      update(result.changes);
     } finally {
       setBusy(false);
       refresh();
