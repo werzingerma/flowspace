@@ -533,6 +533,16 @@ header {
   border-color: #46cc97;
   color: #0b241a;
 }
+.execution .obsolete span {
+  color: #ffb5ab;
+  border-color: #795056;
+  background: #392630;
+}
+.check-warning {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
 .execution .active span {
   color: #fff;
   background: #6654f5;

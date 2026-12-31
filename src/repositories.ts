@@ -1,6 +1,12 @@
 import { startRun, shortName, type Run, type Ticket } from './workflow.ts';
 
-export type Status = { head: string; branch: string; dirty: boolean; changes: number };
+export type Status = {
+  head: string;
+  branch: string;
+  dirty: boolean;
+  changes: number;
+  fingerprint?: string | null;
+};
 export type Reading = { status: Status } | { error: string } | { locked: true };
 export type Readings = Record<string, Reading>;
 
@@ -40,6 +46,26 @@ export async function adoptTask(
   );
   run.events = ['Aktive Branches übernommen · ' + paths.length + ' Repos'];
   return run;
+}
+
+export function hasPassedCheck(run: Run) {
+  return run.workflow.steps.slice(0, run.cursor).some((s) => s.kind === 'check');
+}
+
+export function evidence(run: Run, readings: Readings, path: string) {
+  const status = currentStatus(readings, path);
+  const proof = run.checked?.[path];
+  if (!status || !proof || !status.fingerprint) return 'unknown';
+  return status.branch === targetBranch(run, path) && proof === status.fingerprint
+    ? 'current'
+    : 'stale';
+}
+
+export function checkState(run: Run, readings: Readings) {
+  if (!hasPassedCheck(run)) return 'none';
+  const states = run.paths.map((p) => evidence(run, readings, p));
+  if (states.includes('stale')) return 'stale';
+  return !states.length || states.includes('unknown') ? 'unknown' : 'current';
 }
 
 export function awaitingPreparation(run: Run) {

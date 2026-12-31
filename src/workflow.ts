@@ -12,6 +12,7 @@ export type Run = {
   workflow: Template;
   cursor: number;
   notes: string;
+  checked?: Record<string, string>;
   message: string;
   events: string[];
   example?: boolean;

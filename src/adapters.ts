@@ -17,15 +17,19 @@ export async function existingStatus(path: string) {
 }
 export async function observe(run: Run, path: string) {
   if (run.example || !desktop) return inspect(run, path);
-  return invoke<Status | null>('observe', { path, withCheck: false });
+  return invoke<Status | null>('observe', { path, withCheck: !!run.checked });
 }
 export async function inspect(run: Run, path: string) {
   if (run.example || !desktop) {
     const branch = awaitingPreparation(run) ? 'main' : targetBranch(run, path);
     const changes = run.example && path === run.paths[0] ? 2 : 0;
-    return { head: '36c2e67', branch, dirty: changes > 0, changes };
+    return { head: '36c2e67', branch, dirty: changes > 0, changes, fingerprint: 'simulation' };
   }
   return invoke<Status>('inspect', { path });
+}
+export async function checkDiffs(run: Run, path: string) {
+  if (run.example || !desktop) return 'simulation';
+  return invoke<string>('check', { path, branch: targetBranch(run, path) });
 }
 export async function perform(run: Run, path: string, state?: Status) {
   const kind = run.workflow.steps[run.cursor].kind;
@@ -44,10 +48,6 @@ export async function perform(run: Run, path: string, state?: Status) {
   if (kind === 'editor') {
     await invoke('open_editor', { path, editor, branch });
     return 'Editor gestartet';
-  }
-  if (kind === 'check') {
-    await invoke<string>('check', { path, branch });
-    return 'Git-Diffs geprüft';
   }
   throw Error('Bitte zuerst die Basis prüfen.');
 }

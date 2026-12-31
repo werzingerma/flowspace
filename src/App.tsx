@@ -297,6 +297,8 @@ export default function App() {
             </article>
             <Execution
               key={run.id + '-' + run.cursor}
+              readings={git.readings}
+              refresh={git.refresh}
               run={run}
               update={update}
               busy={busy}

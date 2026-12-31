@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   Play,
   ArrowRight,
@@ -13,7 +14,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { complete, shortName, type StepKind, type Run } from './workflow.ts';
-import { inspect, perform, type Plan } from './adapters.ts';
+import { inspect, perform, observe, checkDiffs, type Plan } from './adapters.ts';
+import { checkState, readRepositories, type Readings } from './repositories.ts';
 
 export const symbols: Record<StepKind, LucideIcon> = {
   prepare: GitBranch,
@@ -53,11 +55,15 @@ export function CopyButton({ text }: { text: string }) {
 }
 export function Execution({
   run,
+  readings,
+  refresh,
   update,
   busy,
   setBusy,
 }: {
   run: Run;
+  readings: Readings;
+  refresh: () => void;
   update: (changes: Partial<Run>) => void;
   busy: boolean;
   setBusy: (value: boolean) => void;
@@ -68,6 +74,9 @@ export function Execution({
   const [error, setError] = useState('');
   const [results, setResults] = useState<string[]>([]);
   const editor = run.editor === 'code' ? 'VS Code' : 'IntelliJ IDEA';
+  const verification = checkState(run, readings);
+  const needsCheck = verification === 'stale' || verification === 'unknown';
+  const checkLabel = verification === 'stale' ? 'Veraltet' : 'Stand ungeprüft';
   const info: Record<StepKind, string> = {
     prepare: 'Basis pro Repo prüfen. Bereits aktive Zielbranches werden weiterverwendet.',
     editor: editor + ' für die ausgewählten Ordner starten.',
@@ -80,38 +89,57 @@ export function Execution({
     const next = complete(run, message);
     update({ cursor: next.cursor, events: next.events });
   }
-  async function execute() {
-    if (!current || busy) return;
+  async function execute(recheck = false) {
+    if ((!current && !recheck) || busy) return;
+    const checking = recheck || current.kind === 'check';
     setBusy(true);
     setError('');
     setResults([]);
     const feedback: string[] = [];
     try {
-      if (current.kind === 'manual' || current.kind === 'review') {
+      if (!checking && (current.kind === 'manual' || current.kind === 'review')) {
+        // The editor can still change files while this window has focus.
+        if (current.kind === 'review' && verification !== 'none') {
+          const live = await readRepositories(run.paths, (path) => observe(run, path));
+          if (checkState(run, live) !== 'current')
+            throw Error('Git-Stand geändert oder nicht verfügbar. Diffs erneut prüfen.');
+        }
         advance();
         return;
       }
-      if (current.kind === 'prepare' && !plan) {
+      if (!checking && current.kind === 'prepare' && !plan) {
         const bases: Plan = {};
         for (const path of run.paths) bases[path] = await inspect(run, path);
         setPlan(bases);
         return;
       }
+      const checked: Record<string, string> = {};
       for (const path of run.paths) {
         try {
-          feedback.push(shortName(path) + ' · ' + (await perform(run, path, plan?.[path])));
+          if (checking) {
+            checked[path] = await checkDiffs(run, path);
+            feedback.push(shortName(path) + ' · Diffs geprüft');
+          } else feedback.push(shortName(path) + ' · ' + (await perform(run, path, plan?.[path])));
         } catch (e) {
           throw Error(shortName(path) + ' · ' + String(e));
         }
       }
-      advance(current.label + ' — ' + feedback.join(', '));
+      const event =
+        (recheck ? 'Diffs erneut geprüft' : current.label) + ' — ' + feedback.join(', ');
+      if (checking)
+        update({ cursor: run.cursor + (recheck ? 0 : 1), checked, events: [...run.events, event] });
+      else advance(event);
     } catch (e) {
       setPlan(undefined);
       setResults(feedback);
       setError(String(e));
-      update({ events: [...run.events, ...feedback, 'Abgebrochen: ' + String(e)] });
+      update({
+        ...(checking ? { checked: undefined } : {}),
+        events: [...run.events, ...feedback, 'Abgebrochen: ' + String(e)],
+      });
     } finally {
       setBusy(false);
+      refresh();
     }
   }
   return (
@@ -126,23 +154,31 @@ export function Execution({
       <ol>
         {steps.map(({ kind, label }, i) => {
           const Icon = symbols[kind];
+          const obsolete = kind === 'check' && i < run.cursor && needsCheck;
           return (
-            <li key={i} className={i === run.cursor ? 'active' : i < run.cursor ? 'done' : ''}>
-              <span>{i < run.cursor ? <Check /> : <Icon />}</span>
+            <li
+              key={i}
+              className={
+                obsolete ? 'obsolete' : i === run.cursor ? 'active' : i < run.cursor ? 'done' : ''
+              }
+            >
+              <span>{obsolete ? <AlertTriangle /> : i < run.cursor ? <Check /> : <Icon />}</span>
               <div>
                 <strong>{label}</strong>
                 <small>
-                  {i < run.cursor
-                    ? 'Erledigt'
-                    : kind === 'manual'
-                      ? 'Manueller Schritt'
-                      : kind === 'editor'
-                        ? editor
-                        : kind === 'prepare'
-                          ? run.paths.length + ' Repos'
-                          : kind === 'check'
-                            ? 'Git · Lokal'
-                            : 'Vorschlag prüfen'}
+                  {obsolete
+                    ? checkLabel
+                    : i < run.cursor
+                      ? 'Erledigt'
+                      : kind === 'manual'
+                        ? 'Manueller Schritt'
+                        : kind === 'editor'
+                          ? editor
+                          : kind === 'prepare'
+                            ? run.paths.length + ' Repos'
+                            : kind === 'check'
+                              ? 'Git · Lokal'
+                              : 'Vorschlag prüfen'}
                 </small>
               </div>
             </li>
@@ -150,6 +186,16 @@ export function Execution({
         })}
       </ol>
       <div className="action">
+        {needsCheck && current?.kind !== 'check' && (
+          <div className="check-warning">
+            <strong className="warn">Git-Prüfung · {checkLabel}</strong>
+            <p>Vergleiche die lokalen Änderungen erneut, bevor du den Stand übernimmst.</p>
+            <button className="full" disabled={busy} onClick={() => execute(true)}>
+              <FileCheck2 />
+              Diffs erneut prüfen
+            </button>
+          </div>
+        )}
         {current ? (
           <>
             <small className="eyebrow">Aktueller Schritt</small>
@@ -181,12 +227,11 @@ export function Execution({
             {results.map((r, i) => (
               <small key={i}>{r}</small>
             ))}
-            {error && (
-              <p role="alert" className="warn">
-                {error}
-              </p>
-            )}
-            <button className="primary full" disabled={busy} onClick={execute}>
+            <button
+              className="primary full"
+              disabled={busy || (current.kind === 'review' && needsCheck)}
+              onClick={() => execute()}
+            >
               {current.kind === 'manual' ? <ArrowRight /> : <Play />}
               {busy
                 ? 'Läuft …'
@@ -210,6 +255,11 @@ export function Execution({
             <h3>Workflow abgeschlossen</h3>
             <p>Die Aufgabe bleibt in deinem Workspace gespeichert.</p>
           </>
+        )}
+        {error && (
+          <p role="alert" className="warn">
+            {error}
+          </p>
         )}
       </div>
     </aside>

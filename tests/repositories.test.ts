@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { checkState, evidence } from '../src/repositories.ts';
 import { adoptTask, targetBranch } from '../src/repositories.ts';
 import assert from 'node:assert/strict';
 import { currentStatus, readRepositories, awaitingPreparation } from '../src/repositories.ts';
@@ -36,6 +37,26 @@ test('adopt existing work with independent branch names and no checkout step', a
       throw Error('offline');
     }),
     /web.*offline/,
+  );
+});
+test('a previous pass is valid only for the same tracked content in every clone', () => {
+  const run = startRun(parseTicket('DEV-5'), templates[1], ['web', 'api'], 'task');
+  const current = {
+    status: { head: 'abc', branch: 'task', dirty: true, changes: 1, fingerprint: 'abc123' },
+  };
+  const live = { web: current, api: current };
+  assert.equal(checkState(run, live), 'none');
+  const saved = complete(complete(run));
+  assert.equal(checkState(saved, live), 'unknown');
+  saved.checked = { web: 'abc123', api: 'abc123' };
+  assert.equal(checkState(saved, live), 'current');
+  assert.equal(checkState(saved, { ...live, api: { locked: true } }), 'unknown');
+  const rewrite = { ...live, web: { status: { ...current.status, fingerprint: 'xyz' } } };
+  assert.equal(checkState(saved, rewrite), 'stale');
+  assert.equal(evidence(saved, rewrite, 'api'), 'current');
+  assert.equal(
+    checkState(saved, { ...live, api: { status: { ...current.status, branch: 'hotfix' } } }),
+    'stale',
   );
 });
 test('a different branch is expected only before preparation', () => {

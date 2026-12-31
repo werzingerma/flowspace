@@ -5,6 +5,7 @@ import { shortName } from './workflow.ts';
 import { inspect, observe } from './adapters.ts';
 import {
   awaitingPreparation,
+  evidence,
   currentStatus,
   readRepositories,
   targetBranch,
@@ -16,7 +17,7 @@ export function useRepositories(run: Run | undefined, busy: boolean) {
   const [generation, bump] = useState(0);
   const [result, setResult] = useState<{ key: string; values: Readings }>();
   const refresh = () => bump((n) => n + 1);
-  const key = run ? JSON.stringify([run.id, run.cursor, generation]) : '';
+  const key = run ? JSON.stringify([run.id, run.cursor, run.checked, generation]) : '';
   useEffect(() => {
     if (!run?.paths.length || busy) return;
     let active = true;
@@ -117,6 +118,9 @@ export function Repositories({
               </button>
             ) : (
               <small>Noch nicht geprüft</small>
+            )}
+            {evidence(run, readings, path) === 'stale' && (
+              <small className="warn">Diff-Prüfung veraltet</small>
             )}
             {run.branches && (
               <div className="repo-target between">
