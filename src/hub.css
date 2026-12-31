@@ -276,7 +276,7 @@ button.item:not(.workspace-prompt):hover,
   .shell:not(.compact) {
     grid-template-columns: 1fr;
   }
-  .shell nav {
+  .shell:not(.compact) nav {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
     align-items: center;

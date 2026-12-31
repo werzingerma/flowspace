@@ -46,7 +46,7 @@ export default function App() {
   const [revision, reset] = useState(0);
   const [dirty, flag] = useState(false);
   const [pending, defer] = useState<{ action: () => void }>();
-  const [compact, collapse] = useState(false);
+  const [compact, collapse] = useState(() => window.matchMedia('(max-width: 850px)').matches);
   const [busy, setBusy] = useState(false);
   const [warning, warn] = useState(start.error);
   const run = data.runs.find((r) => r.id === data.active);
@@ -177,7 +177,12 @@ export default function App() {
       </nav>
       <main>
         <div className="bar">
-          <button className="icon" aria-label="Seitenleiste" onClick={() => collapse(!compact)}>
+          <button
+            className="icon"
+            aria-label="Seitenleiste"
+            aria-expanded={!compact}
+            onClick={() => collapse(!compact)}
+          >
             <PanelLeft />
           </button>
           <ChevronRight />
