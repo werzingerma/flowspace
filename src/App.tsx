@@ -1,7 +1,7 @@
 import Builder from './Builder.tsx';
 import Timebook from './Timebook.tsx';
 import { Clock, Workflow } from 'lucide-react';
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useLayoutEffect, type ReactNode } from 'react';
 import {
   LayoutDashboard,
   Plus,
@@ -47,7 +47,7 @@ export default function App() {
   const run = runs.find((r) => r.id === active) ?? runs[0];
   const git = useRepositories(page === 'Workspace' ? run : undefined, busy);
   const preview = !desktop || (page === 'Workspace' && run?.example);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (start.error) return;
     try {
       save(data);
