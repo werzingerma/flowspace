@@ -6,7 +6,15 @@ import { CopyButton } from './Execution.tsx';
 import { shortName } from './workflow.ts';
 import { group, localDate, range, type Day, type Entry } from './activity.ts';
 
-export default function Timebook({ paths, add }: { paths: string[]; add: (p: string) => void }) {
+export default function Timebook({
+  paths,
+  add,
+  accept,
+}: {
+  paths: string[];
+  add: (p: string) => void;
+  accept?: (text: string) => void;
+}) {
   const today = localDate(new Date());
   const lastWeek = new Date();
   lastWeek.setDate(lastWeek.getDate() - 6);
@@ -48,13 +56,17 @@ export default function Timebook({ paths, add }: { paths: string[]; add: (p: str
       wait(false);
     }
   }
+  const Container = accept ? 'section' : 'article';
   return (
-    <article>
+    <Container className={accept ? 'panel report-step' : ''}>
       <small className="eyebrow">Lokale Git-Historie</small>
-      <h1>Zeiterfassung</h1>
+      <h2>Zeiterfassung</h2>
       <p className="intro">
-        Tagesentwürfe aus Commit-Titeln deiner Git-E-Mail. Keine Stundenberechnung. Änderungen vor
-        dem Verlassen kopieren.
+        Tagesentwürfe aus deinen Commit-Titeln. Keine Stundenberechnung.{' '}
+        {accept
+          ? 'Übernimm deine Änderungen vor dem Verlassen.'
+          : 'Kopiere deine Änderungen vor dem Verlassen.'}
+        {!desktop && ' In der Browser-Vorschau werden Beispieldaten verwendet.'}
       </p>
       <div className="timeFilters">
         <label>
@@ -132,6 +144,22 @@ export default function Timebook({ paths, add }: { paths: string[]; add: (p: str
           </div>
         </section>
       ))}
-    </article>
+      {accept && days?.length ? (
+        <button
+          className="primary"
+          disabled={busy || !days.some((d) => d.text.trim())}
+          onClick={() =>
+            accept(
+              days
+                .filter((d) => d.text.trim())
+                .map((d) => d.date + ' · ' + d.text.trim())
+                .join('\n'),
+            )
+          }
+        >
+          In Notizen übernehmen
+        </button>
+      ) : null}
+    </Container>
   );
 }

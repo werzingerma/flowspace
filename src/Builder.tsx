@@ -228,6 +228,7 @@ export default function Builder({ custom, change, launch, initial, links = [], o
               <details>
                 <summary>Entwicklung</summary>
                 <div className="dev-actions">
+                  {action('report')}
                   {action('prepare')}
                   {action('editor')}
                   {action('check')}

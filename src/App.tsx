@@ -22,7 +22,7 @@ import {
 import { desktop } from './adapters.ts';
 import { Repositories, useRepositories } from './Repositories.tsx';
 import { resumeHint } from './repositories.ts';
-import { move, templates, type Run } from './workflow.ts';
+import { complete, move, templates, type Run } from './workflow.ts';
 import { load, save, type Widget } from './state.ts';
 import NewTask from './NewTask.tsx';
 import { Execution, CopyButton } from './Execution.tsx';
@@ -252,6 +252,21 @@ export default function App() {
                   <FolderGit2 />
                   <span>{hint}</span>
                 </div>
+              )}
+              {run.workflow.steps[run.cursor]?.kind === 'report' && (
+                <Timebook
+                  key={run.id + run.cursor}
+                  paths={data.paths}
+                  add={(p) => set((d) => ({ ...d, paths: [...new Set([...d.paths, p])] }))}
+                  accept={(text) => {
+                    const next = complete(run, 'Tagesentwürfe übernommen');
+                    update({
+                      cursor: next.cursor,
+                      events: next.events,
+                      notes: [run.notes, text].filter(Boolean).join('\n\n'),
+                    });
+                  }}
+                />
               )}
               <div className="between sub">
                 <strong>

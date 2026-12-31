@@ -1,7 +1,7 @@
 import { webUrl } from './links.ts';
 
 export type StepKind =
-  'write' | 'copy' | 'web' | 'prepare' | 'editor' | 'manual' | 'check' | 'review';
+  'report' | 'write' | 'copy' | 'web' | 'prepare' | 'editor' | 'manual' | 'check' | 'review';
 export type Step = { kind: StepKind; label: string; url?: string };
 export type Template = { id: string; name: string; steps: Step[] };
 export type Ticket = { key: string; title: string; source?: string; repo?: string };
@@ -23,6 +23,7 @@ export type Run = {
   workspaceId?: string;
 };
 export const labels: Record<StepKind, string> = {
+  report: 'Tagesbericht aus Git',
   write: 'Notizen erfassen',
   web: 'Web-App öffnen',
   copy: 'Notizen kopieren',
@@ -66,6 +67,15 @@ export const templates: Template[] = [
       { kind: 'manual', label: 'Aktuellen Stand prüfen' },
       { kind: 'write', label: 'Ergebnisse und nächste Schritte festhalten' },
       { kind: 'copy', label: 'Übergabe in die Zwischenablage kopieren' },
+    ],
+  },
+  {
+    id: 'timebook',
+    name: 'Zeiterfassung vorbereiten',
+    steps: [
+      { kind: 'report', label: 'Eigene Commits nach Tagen gruppieren' },
+      { kind: 'manual', label: 'Tagesentwürfe prüfen' },
+      { kind: 'copy', label: 'Für die Zeiterfassung kopieren' },
     ],
   },
 ];

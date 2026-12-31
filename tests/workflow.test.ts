@@ -75,6 +75,16 @@ test('a personal run accepts arbitrary notes without ticket parsing or Git state
   assert.equal(validStep({ kind: 'web', label: 'Kalender', url: 'file:///tmp' }), false);
 });
 
+test('a time report collects its inputs in the workflow without a ticket or branch', () => {
+  const run = startPersonal(
+    templates.find((t) => t.id === 'timebook')!,
+    '',
+  );
+  assert.equal(run.workflow.steps[0].kind, 'report');
+  assert.equal(run.ticket, undefined);
+  assert.equal(complete(run).workflow.steps[1].kind, 'manual');
+});
+
 test('moves a step without changing the source order', () => {
   const input = ['a', 'b', 'c'];
   assert.deepEqual(move(input, 2, 0), ['c', 'a', 'b']);

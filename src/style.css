@@ -876,6 +876,13 @@ header {
 .timeFilters .choice {
   padding: 10px 0;
 }
+.report-step {
+  padding: 18px;
+  margin-top: 18px;
+}
+.report-step > button {
+  margin-top: 16px;
+}
 .day {
   max-width: 950px;
   margin-top: 16px;

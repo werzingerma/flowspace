@@ -10,6 +10,7 @@ import {
   MessageSquareCode,
   Monitor,
   FileCheck2,
+  CalendarDays,
   Pause,
   Globe,
   NotebookPen,
@@ -25,6 +26,7 @@ export const symbols: Record<StepKind, LucideIcon> = {
   write: NotebookPen,
   web: Globe,
   copy: ClipboardCopy,
+  report: CalendarDays,
   prepare: GitBranch,
   editor: Monitor,
   manual: Pause,
@@ -35,6 +37,7 @@ const actions: Record<StepKind, string> = {
   write: 'Notizen übernehmen',
   copy: 'In Zwischenablage kopieren',
   web: 'Im Browser öffnen',
+  report: 'Tagesentwürfe übernehmen',
   prepare: 'Branch erstellen',
   editor: 'IDE öffnen',
   manual: 'Weiter im Workflow',
@@ -95,6 +98,8 @@ export function Execution({
       ? 'Veraltet'
       : 'Stand ungeprüft';
   const info: Record<StepKind, string> = {
+    report:
+      'Wähle Zeitraum und Repositories aus. Übernimm die bearbeiteten Tagesentwürfe in deine Notizen.',
     prepare: 'Basis pro Repo prüfen. Bereits aktive Zielbranches werden weiterverwendet.',
     editor: editor + ' für die ausgewählten Ordner starten.',
     manual: 'Bestätige diesen Schritt, wenn du fertig bist.',
@@ -110,7 +115,7 @@ export function Execution({
     update({ cursor: next.cursor, events: next.events });
   }
   async function execute(recheck = false) {
-    if ((!current && !recheck) || busy) return;
+    if ((!current && !recheck) || busy || (!recheck && current.kind === 'report')) return;
     const checking = recheck || current.kind === 'check';
     setBusy(true);
     setError('');
@@ -263,18 +268,20 @@ export function Execution({
             {results.map((r, i) => (
               <small key={i}>{r}</small>
             ))}
-            <button
-              className="primary full"
-              disabled={busy || blockedEditor || (current.kind === 'review' && needsCheck)}
-              onClick={() => execute()}
-            >
-              {current.kind === 'manual' ? <ArrowRight /> : <Play />}
-              {busy
-                ? 'Läuft …'
-                : current.kind === 'prepare' && !plan
-                  ? 'Basis prüfen'
-                  : actions[current.kind]}
-            </button>
+            {current.kind !== 'report' && (
+              <button
+                className="primary full"
+                disabled={busy || blockedEditor || (current.kind === 'review' && needsCheck)}
+                onClick={() => execute()}
+              >
+                {current.kind === 'manual' ? <ArrowRight /> : <Play />}
+                {busy
+                  ? 'Läuft …'
+                  : current.kind === 'prepare' && !plan
+                    ? 'Basis prüfen'
+                    : actions[current.kind]}
+              </button>
+            )}
             {current.kind === 'editor' && (
               <button
                 className="full"
