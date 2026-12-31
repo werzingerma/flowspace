@@ -6,6 +6,7 @@ import {
   FileCheck2,
   CalendarDays,
   Pause,
+  ShieldCheck,
   Globe,
   NotebookPen,
   ClipboardCopy,
@@ -23,6 +24,7 @@ export const symbols: Record<StepKind, LucideIcon> = {
   prepare: GitBranch,
   editor: Monitor,
   manual: Pause,
+  approve: ShieldCheck,
   check: FileCheck2,
   review: MessageSquareCode,
 };

@@ -8,6 +8,7 @@ import {
   Trash2,
   Settings2,
 } from 'lucide-react';
+import Approval from './Approval.tsx';
 import Timebook from './Timebook.tsx';
 import WidgetGrid from './WidgetGrid.tsx';
 import { Repositories, useRepositories } from './Repositories.tsx';
@@ -106,9 +107,13 @@ export default function RunView({
               <i />
               {run.cursor === run.workflow.steps.length
                 ? 'Abgeschlossen'
-                : run.workflow.steps[run.cursor]?.kind === 'manual'
-                  ? 'Wartet auf dich'
-                  : 'Workflow aktiv'}
+                : run.workflow.steps[run.cursor]?.kind === 'approve'
+                  ? run.revision?.editing
+                    ? 'In Überarbeitung'
+                    : 'Freigabe ausstehend'
+                  : run.workflow.steps[run.cursor]?.kind === 'manual'
+                    ? 'Wartet auf dich'
+                    : 'Workflow aktiv'}
             </span>
             <h1>{run.title}</h1>
           </div>
@@ -151,6 +156,9 @@ export default function RunView({
             <FolderGit2 />
             <span>{hint}</span>
           </div>
+        )}
+        {run.workflow.steps[run.cursor]?.kind === 'approve' && (
+          <Approval run={run} update={update} busy={busy} />
         )}
         {run.workflow.steps[run.cursor]?.kind === 'report' && (
           <Timebook

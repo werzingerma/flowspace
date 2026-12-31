@@ -14,6 +14,7 @@ export type Run = {
   workflow: Template;
   cursor: number;
   notes: string;
+  revision?: import('./approval.ts').Revision;
   outputs?: Record<string, string>;
   checked?: Record<string, string>;
   message: string;
@@ -192,7 +193,7 @@ export function startRun(
 }
 export function complete(run: Run, details?: string): Run {
   const step = run.workflow.steps[run.cursor];
-  if (!step) return run;
+  if (!step || step.kind === 'approve') return run;
   return { ...run, cursor: run.cursor + 1, events: [...run.events, details ?? step.label] };
 }
 export function move<T>(items: T[], from: number, to: number): T[] {

@@ -84,6 +84,8 @@ export async function executeStep(
         case 'copy':
           await ports.copy(requireNotes(inputText(run)));
           return done(step.label + ' · Kopiert');
+        case 'approve':
+          throw Error('Der Text muss ausdrücklich freigegeben werden.');
         case 'manual':
           return done(step.label + ' · Manuell bestätigt');
         case 'review':

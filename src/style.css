@@ -966,6 +966,33 @@ header {
 .stepLabel .action-field input {
   margin-top: 4px;
 }
+.approval {
+  margin-top: 22px;
+  padding: 20px;
+  border-color: #574892;
+}
+.approval h2,
+.approval .action-preview {
+  margin: 0;
+}
+.approval .action-preview {
+  max-height: 40vh;
+  line-height: 1.75;
+}
+.approval .row {
+  color: var(--violet);
+  flex-wrap: wrap;
+}
+.approval .row:last-child {
+  justify-content: flex-end;
+  color: inherit;
+}
+.approval > button {
+  align-self: flex-end;
+}
+.approval small {
+  overflow-wrap: anywhere;
+}
 .run-results {
   margin-top: 16px;
   padding: 14px 18px;

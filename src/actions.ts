@@ -29,7 +29,7 @@ export const apps = {
   },
   flowspace: {
     name: 'Flowspace',
-    description: 'Plane eine Pause für eine manuelle Aufgabe ein.',
+    description: 'Plane manuelle Aufgaben und prüfe Texte vor der Weitergabe.',
     group: 'personal',
   },
   git: {
@@ -165,6 +165,20 @@ const definitions = {
     description: 'Speichert die aktuellen Notizen als neue Datei. Wähle den Speicherort im Dialog.',
     context: 'personal',
     fields: ['filename'],
+  },
+  approve: {
+    textInput: true,
+    textOutput: 'Freigegebener Text',
+    access: 'session',
+    app: 'flowspace',
+    label: 'Text freigeben',
+    button: 'Freigeben',
+    input: 'Text zur Prüfung',
+    output: 'Freigegebene Fassung',
+    description:
+      'Prüfe den Text oder überarbeite ihn. Erst deine Freigabe schaltet den nächsten Schritt frei.',
+    context: 'personal',
+    fields: [],
   },
   manual: {
     access: 'session',

@@ -1,3 +1,4 @@
+import { validRevision } from './approval.ts';
 import { desktop, samplePaths } from './adapters.ts';
 import { validStep, type Template, type Run } from './workflow.ts';
 
@@ -172,6 +173,7 @@ function validRun(run: Run) {
   if (
     !validTemplate(run.workflow) ||
     !validOutputs(run) ||
+    !validRevision(run) ||
     !stringList(run.paths) ||
     !stringList(run.events)
   )

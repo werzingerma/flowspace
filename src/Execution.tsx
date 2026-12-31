@@ -71,6 +71,7 @@ export function Execution({
   function stepInfo({ kind, label }: Step, index: number) {
     if (index < run.cursor) {
       if (kind === 'manual') return 'Manuell bestätigt';
+      if (kind === 'approve') return 'Freigegeben';
       if (kind === 'web') return 'Link aufgerufen';
       return 'Erledigt';
     }
@@ -153,7 +154,7 @@ export function Execution({
             <small className="eyebrow">Aktueller Schritt</small>
             <h3>{current.label}</h3>
             <p>{actionDescription(current.kind, desktop)}</p>
-            {actions[current.kind].textInput && (
+            {actions[current.kind].textInput && current.kind !== 'approve' && (
               <small className="source-caption">Textquelle · {sourceName(steps, current)}</small>
             )}
             {(current.kind === 'export' || current.kind === 'copy') && (
@@ -194,7 +195,7 @@ export function Execution({
             {results.map((r, i) => (
               <small key={i}>{r}</small>
             ))}
-            {current.kind !== 'report' && (
+            {current.kind !== 'report' && current.kind !== 'approve' && (
               <button
                 className="primary full"
                 disabled={busy || blockedEditor || (current.kind === 'review' && needsCheck)}
