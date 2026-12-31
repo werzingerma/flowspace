@@ -1,3 +1,5 @@
+import Builder from './Builder.tsx';
+import { Workflow } from 'lucide-react';
 import { useState, useEffect, type ReactNode } from 'react';
 import {
   LayoutDashboard,
@@ -32,6 +34,7 @@ const headers = {
 } as const;
 export default function App() {
   const [data, set] = useState(start.data);
+  const [page, show] = useState('Workspace');
   const [dialog, setDialog] = useState('');
   const [warning, warn] = useState(start.error);
   const [busy, setBusy] = useState(false);
@@ -52,7 +55,10 @@ export default function App() {
     }
   }, [data]);
   function update(changes: Partial<Run>) {
-    set((d) => ({ ...d, runs: d.runs.map((r) => (r.id === run.id ? { ...r, ...changes } : r)) }));
+    set((d) => ({
+      ...d,
+      runs: d.runs.map((r) => (r.id === run.id ? { ...r, ...changes } : r)),
+    }));
   }
   function shift(i: number, j: number) {
     set({ ...data, layout: move(layout, i, j) });
@@ -130,9 +136,21 @@ export default function App() {
           <Plus />
           Neue Aufgabe
         </button>
-        <button className="menu selected" disabled={busy} onClick={() => toggle(false)}>
+        <button
+          className={'menu ' + (page === 'Workspace' ? 'selected' : '')}
+          disabled={busy}
+          onClick={() => show('Workspace')}
+        >
           <LayoutDashboard />
           Workspace
+        </button>
+        <button
+          className={'menu ' + (page === 'Workflows' ? 'selected' : '')}
+          disabled={busy}
+          onClick={() => show('Workflows')}
+        >
+          <Workflow />
+          Workflows
         </button>
         <div className="rule" />
         <small className="eyebrow">Aufgaben</small>
@@ -141,8 +159,11 @@ export default function App() {
             <button
               key={r.id}
               disabled={busy}
-              className={'menu task ' + (r.id === run.id ? 'selected' : '')}
-              onClick={() => set({ ...data, active: r.id })}
+              className={'menu task ' + (page === 'Workspace' && r.id === run.id ? 'selected' : '')}
+              onClick={() => {
+                show('Workspace');
+                set({ ...data, active: r.id });
+              }}
             >
               <ListChecks />
               <span>
@@ -165,14 +186,20 @@ export default function App() {
             <PanelLeft />
           </button>
           <ChevronRight />
-          Workspace
+          {page}
           <ChevronRight />
           <strong>{run?.ticket.key ?? 'Übersicht'}</strong>
           <span className="spacer" />
           {preview && <span className="demo">Simulation · kein Git-Zugriff</span>}
         </div>
         {warning && <div className="warning">{warning}</div>}
-        {run ? (
+        {page === 'Workflows' ? (
+          <Builder
+            custom={data.custom}
+            change={(custom) => set({ ...data, custom })}
+            launch={setDialog}
+          />
+        ) : run ? (
           <div className="split">
             <article>
               <div className="between title">
@@ -298,6 +325,7 @@ export default function App() {
           addPath={(path) => set((d) => ({ ...d, paths: [...new Set([...d.paths, path])] }))}
           start={(r) => {
             set((d) => ({ ...d, runs: [r, ...d.runs], active: r.id }));
+            show('Workspace');
             setDialog('');
           }}
         />
