@@ -1,3 +1,4 @@
+import { actions } from './actions.ts';
 import { useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Plus, CalendarDays, FolderGit2 } from 'lucide-react';
@@ -157,7 +158,7 @@ export default function Timebook({
             )
           }
         >
-          In Notizen übernehmen
+          {actions.report.button}
         </button>
       ) : null}
     </Container>

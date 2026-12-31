@@ -4,7 +4,6 @@ type App = {
   name: string;
   description: string;
   group: 'personal' | 'development';
-  preview: 'live' | 'simulated';
 };
 
 export const apps = {
@@ -12,49 +11,41 @@ export const apps = {
     name: 'Notizen',
     description: 'Sammle und bearbeite Text im Durchlauf.',
     group: 'personal',
-    preview: 'live',
   },
   browser: {
     name: 'Web-Apps',
     description: 'Öffne Kalender, Intranet oder andere Seiten per Link.',
     group: 'personal',
-    preview: 'live',
   },
   clipboard: {
     name: 'Zwischenablage',
     description: 'Übertrage Text in andere Apps.',
     group: 'personal',
-    preview: 'live',
   },
   files: {
     name: 'Dateien',
     description: 'Sichere deine Notizen als Markdown oder Textdatei.',
     group: 'personal',
-    preview: 'live',
   },
   flowspace: {
     name: 'Flowspace',
     description: 'Plane eine Pause für eine manuelle Aufgabe ein.',
     group: 'personal',
-    preview: 'live',
   },
   git: {
     name: 'Git',
     description: 'Bereite Branches, Prüfungen und Commits vor.',
     group: 'development',
-    preview: 'simulated',
   },
   editor: {
     name: 'VS Code & IntelliJ IDEA',
     description: 'Öffne Repositories im gewählten Editor.',
     group: 'development',
-    preview: 'simulated',
   },
   timebook: {
     name: 'Zeiterfassung',
     description: 'Erstelle Tagesentwürfe aus lokalen Git-Commits.',
     group: 'development',
-    preview: 'simulated',
   },
 } as const satisfies Record<string, App>;
 export type AppId = keyof typeof apps;
@@ -85,7 +76,7 @@ export const fields = {
       !/^(con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³])\s*\./i.test(text),
   },
   url: {
-    hint: 'Öffnet einen HTTPS-Link ohne gespeicherte Anmeldedaten.',
+    hint: 'Verwende einen HTTPS-Link ohne geheime Schlüssel.',
     label: 'Web-Adresse',
     placeholder: 'https://…',
     initial: '',
@@ -95,7 +86,32 @@ export const fields = {
 };
 export type Field = keyof typeof fields;
 
+// Describes the actual target of a confirmed action, including browser fallbacks.
+// Native permissions are independently enforced by the desktop commands.
+export const access = {
+  session: { label: 'Nur dieser Durchlauf', simulated: false },
+  link: { label: 'Link im Browser öffnen', simulated: false },
+  clipboard: { label: 'Zwischenablage ersetzen', simulated: false },
+  file: { label: 'Neue Datei im Speicherdialog', simulated: false },
+  readGit: { label: 'Freigegebene Repositories lesen', simulated: true },
+  writeGit: { label: 'Lokalen Branch anlegen und aktivieren', simulated: true },
+  launchEditor: { label: 'Editor mit freigegebenen Ordnern starten', simulated: true },
+  review: { label: 'Vorhandene Git-Prüfung abgleichen', simulated: false },
+};
+
+export function simulatedInBrowser(kind: StepKind) {
+  return access[actions[kind].access].simulated;
+}
+
+export function accessLabel(kind: StepKind, desktop: boolean) {
+  if (!desktop && simulatedInBrowser(kind)) return 'Simulation im Browser';
+  if (!desktop && kind === 'export') return 'Browser-Download';
+  if (!desktop && kind === 'review') return access.session.label;
+  return access[actions[kind].access].label;
+}
+
 type Action = {
+  access: keyof typeof access;
   app: AppId;
   label: string;
   button: string;
@@ -110,6 +126,7 @@ type Action = {
 // resolve the contract from this registry, including for older snapshots.
 const definitions = {
   write: {
+    access: 'session',
     app: 'notes',
     label: 'Notizen erfassen',
     button: 'Notizen übernehmen',
@@ -121,6 +138,7 @@ const definitions = {
     fields: [],
   },
   format: {
+    access: 'session',
     app: 'notes',
     label: 'Textvorlage anwenden',
     button: 'Vorschau übernehmen',
@@ -132,6 +150,7 @@ const definitions = {
     fields: ['pattern'],
   },
   export: {
+    access: 'file',
     app: 'files',
     label: 'Notizen exportieren',
     button: 'Als Datei speichern',
@@ -142,6 +161,7 @@ const definitions = {
     fields: ['filename'],
   },
   manual: {
+    access: 'session',
     app: 'flowspace',
     label: 'Manueller Schritt',
     button: 'Weiter im Workflow',
@@ -152,6 +172,7 @@ const definitions = {
     fields: [],
   },
   copy: {
+    access: 'clipboard',
     app: 'clipboard',
     label: 'Notizen kopieren',
     button: 'In Zwischenablage kopieren',
@@ -163,6 +184,7 @@ const definitions = {
     fields: [],
   },
   web: {
+    access: 'link',
     app: 'browser',
     label: 'Web-App öffnen',
     button: 'Im Browser öffnen',
@@ -173,6 +195,7 @@ const definitions = {
     fields: ['url'],
   },
   report: {
+    access: 'readGit',
     app: 'timebook',
     label: 'Tagesbericht aus Git',
     button: 'In Notizen übernehmen',
@@ -184,6 +207,7 @@ const definitions = {
     fields: [],
   },
   prepare: {
+    access: 'writeGit',
     app: 'git',
     label: 'Branch erstellen',
     button: 'Branch erstellen',
@@ -195,6 +219,7 @@ const definitions = {
     fields: [],
   },
   editor: {
+    access: 'launchEditor',
     app: 'editor',
     label: 'IDE öffnen',
     button: 'IDE öffnen',
@@ -205,6 +230,7 @@ const definitions = {
     fields: [],
   },
   check: {
+    access: 'readGit',
     app: 'git',
     label: 'Git-Diffs prüfen',
     button: 'Diffs prüfen',
@@ -216,6 +242,7 @@ const definitions = {
     fields: [],
   },
   review: {
+    access: 'review',
     app: 'git',
     label: 'Commit vorbereiten',
     button: 'Abschließen',
@@ -239,7 +266,13 @@ export function createStep(kind: StepKind): Step {
   return step;
 }
 
-export function validStep(value: unknown): value is Step {
+// Drafts may be incomplete while the user is typing. Validation narrows each
+// action to a step with all the configuration fields its handler needs.
+type ConfiguredStep = {
+  [K in StepKind]: Step & { kind: K } & Record<(typeof definitions)[K]['fields'][number], string>;
+}[StepKind];
+
+export function validStep(value: unknown): value is ConfiguredStep {
   if (!value || typeof value !== 'object') return false;
   const step = value as Step;
   if (

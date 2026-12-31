@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actions, appIds, createStep, kinds, validStep } from '../src/actions.ts';
+import {
+  accessLabel,
+  simulatedInBrowser,
+  actions,
+  appIds,
+  createStep,
+  kinds,
+  validStep,
+} from '../src/actions.ts';
 import { isDevelopment, requiresRepo, templates } from '../src/workflow.ts';
 
 test('every app exposes actions, every preset resolves to a valid contract', () => {
@@ -56,4 +64,16 @@ test('validate template tokens and portable export filenames before launch', () 
     assert.equal(validStep({ ...step, filename }), false, filename);
   }
   assert.ok(validStep({ ...step, filename: 'Für Max.V2.MD' }));
+});
+
+test('preview distinguishes simulated Git operations from live actions', () => {
+  for (const kind of kinds) {
+    assert.equal(simulatedInBrowser(kind), ['prepare', 'editor', 'check', 'report'].includes(kind));
+    assert.ok(accessLabel(kind, true));
+    assert.ok(accessLabel(kind, false));
+  }
+  assert.match(accessLabel('export', false), /Download/);
+  assert.match(accessLabel('export', true), /Speicherdialog/);
+  assert.match(accessLabel('copy', false), /Zwischenablage/);
+  assert.match(accessLabel('check', false), /Simulation/);
 });

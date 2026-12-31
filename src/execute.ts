@@ -55,17 +55,17 @@ export async function executeStep(
       const kind = step.kind;
       switch (kind) {
         case 'web':
-          await ports.openLink(step.url!);
+          await ports.openLink(step.url);
           return done(step.label + ' · Link aufgerufen');
         case 'write':
           requireNotes(run.notes);
           return done(step.label + ' · Notizen übernommen');
         case 'format': {
-          const notes = renderNotes(step.pattern!, run);
+          const notes = renderNotes(step.pattern, run);
           return done(step.label + ' · Vorlage übernommen', { notes: requireNotes(notes) });
         }
         case 'export': {
-          const status = await ports.exportNotes(step.filename!, requireNotes(run.notes));
+          const status = await ports.exportNotes(step.filename, requireNotes(run.notes));
           if (status === 'cancelled') return { status };
           return done(
             step.label + (status === 'saved' ? ' · Datei gespeichert' : ' · Download angefordert'),

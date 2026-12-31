@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { ChevronRight, Plus, Search, Pencil, Play, Workflow } from 'lucide-react';
-import { apps, actions, appIds, createStep, kinds, type Step, type AppId } from './actions.ts';
+import {
+  simulatedInBrowser,
+  apps,
+  actions,
+  appIds,
+  createStep,
+  kinds,
+  type Step,
+  type AppId,
+} from './actions.ts';
 import { desktop } from './adapters.ts';
 import { ActionDialog, type ActionLibrary } from './ActionDialog.tsx';
 import { symbols } from './symbols.ts';
@@ -44,14 +53,21 @@ export default function Integrations({ spaces, build, launch, openSpace, ...libr
         const action = actions[k];
         return (
           action.app === id &&
-          matches(app.name, app.description, action.label, action.input, action.output)
+          matches(
+            app.name,
+            app.description,
+            action.label,
+            action.input,
+            action.output,
+            action.description,
+          )
         );
       });
       return { id, app, entries };
     })
     .filter((a) => a.entries.length);
 
-  function useStep(step: Step) {
+  function startWith(step: Step) {
     build({ id: '', name: '', steps: [{ ...step }] });
   }
   return (
@@ -100,7 +116,7 @@ export default function Integrations({ spaces, build, launch, openSpace, ...libr
                     </span>
                     <Pencil />
                   </button>
-                  <button onClick={() => useStep(step)}>
+                  <button onClick={() => startWith(step)}>
                     <Workflow />
                     Im Workflow nutzen
                   </button>
@@ -169,8 +185,8 @@ export default function Integrations({ spaces, build, launch, openSpace, ...libr
                         <h3>{app.name}</h3>
                       </div>
                       <p>{app.description}</p>
-                      {!desktop && app.preview === 'simulated' && (
-                        <small className="warn">Beispieldaten im Browser</small>
+                      {!desktop && entries.some(simulatedInBrowser) && (
+                        <small className="warn">Simulation im Browser</small>
                       )}
                       <div className="app-actions">
                         {entries.map((kind) => (
@@ -192,7 +208,7 @@ export default function Integrations({ spaces, build, launch, openSpace, ...libr
         <ActionDialog
           {...library}
           initial={editing}
-          useStep={useStep}
+          startWith={startWith}
           close={() => edit(undefined)}
         />
       )}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Bookmark, Copy, Trash2 } from 'lucide-react';
-import { actionDescription, actions, apps, validStep, type Step } from './actions.ts';
+import { accessLabel, actionDescription, actions, apps, validStep, type Step } from './actions.ts';
 import { desktop } from './adapters.ts';
 import { nameTaken, saveAction, type SavedAction } from './state.ts';
 import { Dialog } from './Dashboard.tsx';
@@ -15,11 +15,11 @@ export function ActionDialog({
   initial,
   savedActions,
   changeActions,
-  useStep,
+  startWith,
   close,
 }: ActionLibrary & {
   initial: { step: Step; id?: string };
-  useStep?: (step: Step) => void;
+  startWith?: (step: Step) => void;
   close: () => void;
 }) {
   const [step, setStep] = useState(initial.step);
@@ -74,10 +74,9 @@ export function ActionDialog({
             <dd>{action.input}</dd>
             <dt>Ergebnis</dt>
             <dd>{action.output}</dd>
+            <dt>Zugriff</dt>
+            <dd>{accessLabel(step.kind, desktop)}</dd>
           </dl>
-          {!desktop && app.preview === 'simulated' && step.kind !== 'review' && (
-            <small className="warn">Im Browser wird diese Aktion simuliert.</small>
-          )}
         </div>
         <label>
           Name der Aktion
@@ -123,11 +122,11 @@ export function ActionDialog({
               </button>
             </>
           )}
-          {!id && useStep && (
+          {!id && startWith && (
             <button
               type="button"
               disabled={!valid}
-              onClick={() => useStep({ ...step, label: step.label.trim() })}
+              onClick={() => startWith({ ...step, label: step.label.trim() })}
             >
               Im Workflow nutzen
               <ArrowRight />

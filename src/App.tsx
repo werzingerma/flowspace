@@ -11,6 +11,7 @@ import {
   Settings2,
   Workflow,
 } from 'lucide-react';
+import { simulatedInBrowser } from './actions.ts';
 import { desktop } from './adapters.ts';
 import { templates, type Run, type Template } from './workflow.ts';
 import {
@@ -131,7 +132,7 @@ export default function App() {
     page === 'Durchlauf' &&
     (run?.example ||
       (!desktop &&
-        (run?.paths.length || run?.workflow.steps.some((step) => step.kind === 'report'))));
+        (run?.paths.length || run?.workflow.steps.some((step) => simulatedInBrowser(step.kind)))));
   const section = page === 'Builder' ? 'Meine Workflows' : page;
   return (
     <div className={'shell' + (compact ? ' compact' : '')}>

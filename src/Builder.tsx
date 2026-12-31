@@ -1,6 +1,6 @@
 import { ActionDialog, type ActionLibrary } from './ActionDialog.tsx';
 import ActionFields from './ActionFields.tsx';
-import { actions, apps, createStep, kinds } from './actions.ts';
+import { actionDescription, actions, apps, createStep, kinds } from './actions.ts';
 import { useState } from 'react';
 import {
   ArrowDown,
@@ -13,7 +13,8 @@ import {
   Trash2,
   Play,
 } from 'lucide-react';
-import { type WebLink } from './links.ts';
+import { desktop } from './adapters.ts';
+import type { WebLink } from './links.ts';
 import { validStep, move, templates, type Template, type Step } from './workflow.ts';
 import { symbols } from './symbols.ts';
 
@@ -66,7 +67,7 @@ export default function Builder({
     return (
       <button
         key={key}
-        title={actions[step.kind].description}
+        title={actionDescription(step.kind, desktop)}
         onClick={() => edit({ steps: [...draft.steps, { ...step }] })}
       >
         <Icon />
