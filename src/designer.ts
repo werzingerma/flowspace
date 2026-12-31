@@ -11,6 +11,7 @@ export function linkable(steps: Node[], from: number, to: number) {
   return (
     from >= 0 &&
     to > from &&
+    to < steps.length &&
     !!actions[steps[from].kind].textOutput &&
     !!actions[steps[to].kind].textInput
   );
