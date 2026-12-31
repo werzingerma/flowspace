@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, Save, Trash2, Play } from 'lucide-react';
-import { webUrl } from './links.ts';
+import { webUrl, type WebLink } from './links.ts';
 import { validStep, labels, move, templates, type Template, type StepKind } from './workflow.ts';
 import { symbols } from './Execution.tsx';
 
 const blank = (): Template => ({ id: '', name: '', steps: [] });
 type Props = {
+  initial?: Template;
+  links?: WebLink[];
+  onDirty?: (dirty: boolean) => void;
   custom: Template[];
-  change: (templates: Template[]) => void;
+  change: (templates: Template[], saved?: Template) => void;
   launch: (id: string) => void;
 };
-export default function Builder({ custom, change, launch }: Props) {
-  const [draft, setDraft] = useState(templates[0]);
+export default function Builder({ custom, change, launch, initial, links = [], onDirty }: Props) {
+  const [draft, setDraft] = useState(() => initial ?? blank());
   const [drag, setDrag] = useState(-1);
   const [dirty, flag] = useState(false);
   const builtIn = templates.some((t) => t.id === draft.id);
@@ -19,78 +22,71 @@ export default function Builder({ custom, change, launch }: Props) {
   function replace(t: Template) {
     setDraft(t);
     flag(false);
+    onDirty?.(false);
   }
   function edit(patch: Partial<Template>) {
     setDraft({ ...draft, ...patch });
     flag(true);
+    onDirty?.(true);
   }
   function shift(i: number, j: number) {
     edit({ steps: move(draft.steps, i, j) });
   }
   function save() {
     const copy = { ...draft, name: draft.name.trim(), id: draft.id || crypto.randomUUID() };
-    change(draft.id ? custom.map((t) => (t.id === draft.id ? copy : t)) : [...custom, copy]);
+    change(draft.id ? custom.map((t) => (t.id === draft.id ? copy : t)) : [...custom, copy], copy);
     replace(copy);
   }
-  const kinds = Object.keys(labels) as StepKind[];
+  function action(kind: StepKind, link?: WebLink) {
+    const Icon = symbols[kind];
+    const label = link?.name ?? labels[kind];
+    return (
+      <button
+        key={link?.url ?? kind}
+        onClick={() =>
+          edit({ steps: [...draft.steps, { kind, label, ...(link ? { url: link.url } : {}) }] })
+        }
+      >
+        <Icon />
+        {label}
+        <span className="spacer" />
+        <Plus />
+      </button>
+    );
+  }
   return (
     <article className="builder">
       <div className="between title">
         <div>
-          <small className="eyebrow">Vorlagen und eigene Abläufe</small>
-          <h1>Workflow-Builder</h1>
+          <small className="eyebrow">{builtIn ? 'Vorlage' : 'Meine Workflows'}</small>
+          <h1>{builtIn ? draft.name : draft.id ? 'Workflow bearbeiten' : 'Workflow erstellen'}</h1>
         </div>
-        <button onClick={() => replace(blank())}>
-          <Plus />
-          Leer starten
-        </button>
-      </div>
-      <div className="toolbar">
-        <select
-          aria-label="Vorlage"
-          value={draft.id}
-          onChange={(e) =>
-            replace([...templates, ...custom].find((t) => t.id === e.target.value) ?? blank())
-          }
-        >
-          <option value="">Neuer Workflow</option>
-          <optgroup label="Vorlagen">
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Eigene Workflows">
-            {custom.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-        <button onClick={() => replace({ ...draft, id: '', name: draft.name + ' · Kopie' })}>
-          <Copy />
-          Duplizieren
-        </button>
+
+        {draft.id && (
+          <button onClick={() => replace({ ...draft, id: '', name: draft.name + ' · Kopie' })}>
+            <Copy />
+            {builtIn ? 'Als Kopie anpassen' : 'Duplizieren'}
+          </button>
+        )}
         {!builtIn && draft.id && (
           <button
-            aria-label="Vorlage löschen"
+            aria-label="Workflow löschen"
             onClick={async () => {
-              if (await window.confirm('Vorlage löschen? Laufende Aufgaben bleiben erhalten.')) {
+              if (
+                await window.confirm('Workflow löschen? Bestehende Durchläufe bleiben erhalten.')
+              ) {
                 change(custom.filter((t) => t.id !== draft.id));
-                replace(templates[0]);
+                replace(blank());
               }
             }}
           >
             <Trash2 />
           </button>
         )}
-        <span className="spacer" />
         {draft.id && !dirty && (
           <button className="primary" onClick={() => launch(draft.id)}>
             <Play />
-            Aufgabe starten
+            Workflow starten
           </button>
         )}
         {!builtIn && (!draft.id || dirty) && (
@@ -100,6 +96,7 @@ export default function Builder({ custom, change, launch }: Props) {
           </button>
         )}
       </div>
+      {dirty && <small className="warn">Entwurf noch nicht gespeichert</small>}
       <div className="canvas">
         <div className="track">
           {builtIn ? (
@@ -206,7 +203,9 @@ export default function Builder({ custom, change, launch }: Props) {
               </div>
             );
           })}
-          {!draft.steps.length && <p>Füge rechts den ersten Schritt hinzu.</p>}
+          {!draft.steps.length && (
+            <p>Wähle deinen ersten Schritt. Seine Bezeichnung kannst du direkt im Ablauf ändern.</p>
+          )}
         </div>
         <div className="panel palette">
           <h3>{builtIn ? 'Standardvorlage' : 'Schritt hinzufügen'}</h3>
@@ -216,27 +215,31 @@ export default function Builder({ custom, change, launch }: Props) {
             </p>
           ) : (
             <>
-              {kinds.map((kind) => {
-                const Icon = symbols[kind];
-                return (
-                  <button
-                    key={kind}
-                    onClick={() => edit({ steps: [...draft.steps, { kind, label: labels[kind] }] })}
-                  >
-                    <Icon />
-                    {labels[kind]}
-                    <span className="spacer" />
-                    <Plus />
-                  </button>
-                );
-              })}
+              {action('write')}
+              {action('manual')}
+              {action('copy')}
+              {action('web')}
+              {links.length > 0 && (
+                <>
+                  <small className="eyebrow">Aus diesem Workspace</small>
+                  {links.map((link) => action('web', link))}
+                </>
+              )}
+              <details>
+                <summary>Entwicklung</summary>
+                <div className="dev-actions">
+                  {action('prepare')}
+                  {action('editor')}
+                  {action('check')}
+                  {action('review')}
+                </div>
+              </details>
               <p>
-                Ziehe Schritte in die gewünschte Reihenfolge oder verwende die Pfeiltasten.
-                Speichern ändert nur künftige Aufgaben.
+                Ziehe Schritte in die gewünschte Reihenfolge oder verwende die Pfeile. Änderungen
+                gelten für neue Durchläufe.
               </p>
             </>
           )}
-          {dirty && <small className="warn">Entwurf noch nicht gespeichert.</small>}
         </div>
       </div>
     </article>

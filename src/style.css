@@ -889,3 +889,36 @@ header {
 .day details p {
   margin: 9px 0;
 }
+
+.builder .title {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-bottom: 22px;
+}
+.builder .title > div {
+  margin-right: auto;
+}
+.builder .canvas {
+  margin-top: 16px;
+}
+.builder .track {
+  margin: 0 auto;
+}
+.palette summary {
+  cursor: pointer;
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 600;
+}
+.palette button {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.dev-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.stepLabel input + input {
+  margin-top: 7px;
+}
