@@ -7,10 +7,17 @@ pub struct Status {
     pub branch: String,
     pub head: String,
     pub dirty: bool,
+    pub changes: usize,
 }
 
 pub fn git(root: &Path, args: &[&str]) -> Result<String, String> {
-    let output = Command::new("git")
+    let mut command = Command::new("git");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW on background refresh
+    }
+    let output = command
         .current_dir(root)
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_OPTIONAL_LOCKS", "0")
@@ -49,11 +56,14 @@ pub fn inspect(root: &Path) -> Result<Status, String> {
         .map_err(|_| "Das Repo benötigt mindestens einen Commit.")?;
     let branch = git(root, &["symbolic-ref", "--short", "HEAD"])
         .map_err(|_| "Detached HEAD. Zuerst einen lokalen Branch auschecken.")?;
-    let dirty = !git(root, &["status", "--porcelain", "--untracked-files=normal"])?.is_empty();
+    let changes = git(root, &["status", "--porcelain", "--untracked-files=normal"])?
+        .lines()
+        .count();
     Ok(Status {
         branch,
         head,
-        dirty,
+        dirty: changes != 0,
+        changes,
     })
 }
 
@@ -92,7 +102,7 @@ pub fn prepare(root: &Path, name: &str, base: &str, head: &str) -> Result<Status
     inspect(root)
 }
 
-pub fn check(root: &Path, expected: &str) -> Result<String, String> {
+pub fn on_branch(root: &Path, expected: &str) -> Result<Status, String> {
     let state = inspect(root)?;
     if state.branch != expected {
         return Err(format!(
@@ -100,6 +110,11 @@ pub fn check(root: &Path, expected: &str) -> Result<String, String> {
             state.branch
         ));
     }
+    Ok(state)
+}
+
+pub fn check(root: &Path, expected: &str) -> Result<String, String> {
+    on_branch(root, expected)?;
     git(root, &["diff", "--no-ext-diff", "--check"])?;
     git(root, &["diff", "--no-ext-diff", "--cached", "--check"])?;
     Ok("Git-Diffs geprüft (Index und Arbeitsverzeichnis).".into())
@@ -171,6 +186,19 @@ mod tests {
             "important"
         );
     }
+    #[test]
+    fn returning_to_a_task_does_not_switch_or_discard_work() {
+        let CloneDir(ref root) = fixture();
+        git(root, &["switch", "-c", "hotfix"]).unwrap();
+        fs::write(root.join("file"), "in progress").unwrap();
+        fs::write(root.join("extra"), "untracked").unwrap();
+        assert!(on_branch(root, "main").is_err());
+        let live = on_branch(root, "hotfix").unwrap();
+        assert_eq!(live.changes, 2);
+        assert!(live.dirty);
+        assert_eq!(fs::read_to_string(root.join("file")).unwrap(), "in progress");
+    }
+
     #[test]
     fn checks_staged_and_unstaged_changes_on_the_selected_branch() {
         let CloneDir(ref root) = fixture();

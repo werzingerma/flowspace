@@ -3,14 +3,14 @@ import type { Run, Ticket } from './workflow.ts';
 
 export const desktop = isTauri();
 export const samplePaths = ['demo/backend-service', 'demo/frontend-app', 'demo/auth-library'];
-export type Status = { head: string; branch: string; dirty: boolean };
+export type Status = { head: string; branch: string; dirty: boolean; changes: number };
 export type Plan = Record<string, Status>;
 
 export function pickRepo() {
   return invoke<string | null>('pick_repo');
 }
 export async function inspect(run: Run, path: string) {
-  if (run.example || !desktop) return { head: '36c2e67', branch: 'main', dirty: false };
+  if (run.example || !desktop) return { head: '36c2e67', branch: 'main', dirty: false, changes: 0 };
   return invoke<Status>('inspect', { path });
 }
 export async function perform(run: Run, path: string, state?: Status) {
@@ -27,7 +27,7 @@ export async function perform(run: Run, path: string, state?: Status) {
     return 'Aktiv: ' + next.branch;
   }
   if (kind === 'editor') {
-    await invoke('open_editor', { path, editor });
+    await invoke('open_editor', { path, editor, branch });
     return 'Editor gestartet';
   }
   if (kind === 'check') return invoke<string>('check', { path, branch });

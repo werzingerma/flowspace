@@ -19,7 +19,7 @@ impl Trusted {
         Ok(())
     }
 
-    fn resolve(&self, app: &AppHandle, path: &str) -> Result<PathBuf, String> {
+    fn known(&self, path: &str) -> Result<(PathBuf, bool), String> {
         let root = PathBuf::from(path)
             .canonicalize()
             .map_err(|_| "Repo nicht mehr erreichbar.")?;
@@ -28,6 +28,11 @@ impl Trusted {
             .lock()
             .map_err(|_| "Ordnerliste gesperrt.")?
             .contains(&root);
+        Ok((root, known))
+    }
+
+    fn resolve(&self, app: &AppHandle, path: &str) -> Result<PathBuf, String> {
+        let (root, known) = self.known(path)?;
         if !known {
             let yes = app
                 .dialog()
@@ -71,6 +76,13 @@ async fn pick_repo(app: AppHandle, trusted: State<'_, Trusted>) -> Result<Option
 }
 
 #[tauri::command]
+async fn observe(trusted: State<'_, Trusted>, path: String) -> Result<Option<Status>, String> {
+    // Restored paths are data, not permission to run Git or open a dialog.
+    let (root, known) = trusted.known(&path)?;
+    known.then(|| repository::inspect(&root)).transpose()
+}
+
+#[tauri::command]
 async fn inspect(
     app: AppHandle,
     trusted: State<'_, Trusted>,
@@ -107,6 +119,7 @@ async fn open_editor(
     trusted: State<'_, Trusted>,
     path: String,
     editor: String,
+    branch: String,
 ) -> Result<(), String> {
     let program = match editor.as_str() {
         "code" if cfg!(windows) => "code.cmd",
@@ -116,7 +129,7 @@ async fn open_editor(
         _ => return Err("Unbekannter Editor.".into()),
     };
     let root = trusted.resolve(&app, &path)?;
-    repository::inspect(&root)?;
+    repository::on_branch(&root, &branch)?;
     let mut child = Command::new(program).arg(root).spawn().map_err(|_| {
         format!("Bitte {program} im PATH einrichten oder den Ordner selbst öffnen.")
     })?;
@@ -144,6 +157,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             pick_repo,
             inspect,
+            observe,
             prepare,
             check,
             open_editor,
