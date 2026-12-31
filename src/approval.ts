@@ -4,6 +4,11 @@ import type { Run } from './workflow.ts';
 export type Revision = { stepId: string; text: string; editing: boolean };
 export type Decision = 'revise' | 'submit' | 'approve';
 
+export function approvalStatus(run: Run) {
+  if (run.workflow.steps[run.cursor]?.kind === 'approve')
+    return run.revision?.editing ? 'In Überarbeitung' : 'Freigabe ausstehend';
+}
+
 export function validRevision(run: Run) {
   const draft = run.revision;
   if (draft === undefined) return true;

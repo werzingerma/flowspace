@@ -1,3 +1,4 @@
+import { approvalStatus } from './approval.ts';
 import { actions, createStep } from './actions.ts';
 import { useState } from 'react';
 import {
@@ -62,6 +63,9 @@ export function RunList({
                 {run.example ? 'Simulation · ' : ''}
                 {space ? space.name + ' · ' : ''}
                 {run.workflow.name}
+                {approvalStatus(run) && (
+                  <b className="pending-decision"> · {approvalStatus(run)}</b>
+                )}
               </small>
             </span>
             <span className="progress">
@@ -80,15 +84,18 @@ export function RunList({
 
 export function HistoryView({ data, showRun }: { data: Data } & RunActions) {
   const [filter, choose] = useState('Alle');
-  const runs = data.runs.filter(
-    (run) => filter === 'Alle' || (filter === 'Offen') === run.cursor < run.workflow.steps.length,
-  );
+  const runs = data.runs.filter((run) => {
+    if (filter === 'Alle') return true;
+    if (filter === 'Freigaben') return !!approvalStatus(run);
+    const open = run.cursor < run.workflow.steps.length;
+    return filter === 'Offen' ? open : !open;
+  });
   return (
     <article className="hub">
       <h1>Verlauf</h1>
       <p className="intro">Öffne deine Durchläufe und setze sie am letzten Schritt fort.</p>
       <div className="row filters">
-        {['Alle', 'Offen', 'Abgeschlossen'].map((f) => (
+        {['Alle', 'Offen', 'Freigaben', 'Abgeschlossen'].map((f) => (
           <button key={f} aria-pressed={f === filter} onClick={() => choose(f)}>
             {f}
           </button>

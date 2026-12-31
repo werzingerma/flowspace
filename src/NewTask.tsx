@@ -133,6 +133,11 @@ export default function NewTask({
             unverändert.
           </p>
         ) : null}
+        {plan.steps.some((s) => s.automatic) && (
+          <p>
+            Dieser Workflow formatiert Text automatisch. Deine Notizen bleiben dabei unverändert.
+          </p>
+        )}
         {spaces.length > 0 && (
           <label>
             Workspace

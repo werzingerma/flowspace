@@ -214,6 +214,10 @@ button.item:not(.workspace-prompt):hover,
   flex: 1;
   min-width: 0;
 }
+.item .description .pending-decision {
+  font-size: 12px;
+  color: #f69dc3;
+}
 .item .description small {
   margin-top: 3px;
 }

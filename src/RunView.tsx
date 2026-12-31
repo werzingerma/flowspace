@@ -8,6 +8,7 @@ import {
   Trash2,
   Settings2,
 } from 'lucide-react';
+import { approvalStatus } from './approval.ts';
 import Approval from './Approval.tsx';
 import Timebook from './Timebook.tsx';
 import WidgetGrid from './WidgetGrid.tsx';
@@ -105,15 +106,12 @@ export default function RunView({
           <div>
             <span className="pill">
               <i />
-              {run.cursor === run.workflow.steps.length
-                ? 'Abgeschlossen'
-                : run.workflow.steps[run.cursor]?.kind === 'approve'
-                  ? run.revision?.editing
-                    ? 'In Überarbeitung'
-                    : 'Freigabe ausstehend'
+              {approvalStatus(run) ??
+                (run.cursor === run.workflow.steps.length
+                  ? 'Abgeschlossen'
                   : run.workflow.steps[run.cursor]?.kind === 'manual'
                     ? 'Wartet auf dich'
-                    : 'Workflow aktiv'}
+                    : 'Workflow aktiv')}
             </span>
             <h1>{run.title}</h1>
           </div>

@@ -1,4 +1,5 @@
 import './dashboard.css';
+import { approvalStatus } from './approval.ts';
 import { useState, type ReactNode, useEffect, useRef } from 'react';
 import {
   AppWindow,
@@ -470,7 +471,9 @@ export default function Dashboard({
                 <ListChecks />
                 <span>
                   {r.title}
-                  <small>{r.workflow.steps[r.cursor]?.label ?? 'Abgeschlossen'}</small>
+                  <small>
+                    {approvalStatus(r) ?? r.workflow.steps[r.cursor]?.label ?? 'Abgeschlossen'}
+                  </small>
                 </span>
               </button>
             ))}
