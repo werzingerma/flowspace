@@ -40,6 +40,16 @@ if (location.hostname === 'tauri.localhost') {
       Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set.call(input, text);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     };
+    async function startTemplate(name) {
+      await click('Vorlagen');
+      await waitFor(name, () => button(name));
+      const card = button(name).closest('.item');
+      const launch = [...card.querySelectorAll('button')].find(
+        (el) => el.textContent.trim() === 'Starten',
+      );
+      launch.click();
+      await click('Workflow starten');
+    }
     try {
       if (!resume) {
         await waitFor('neutral start', () => find('.starters'));
@@ -155,6 +165,29 @@ if (location.hostname === 'tauri.localhost') {
         await click('Überarbeiten');
         await waitFor('revision input', () => find('.approval textarea'));
         type('.approval textarea', 'Überarbeitet für Freitag');
+        await startTemplate('Briefing per E-Mail');
+        await waitFor('file picker', () => find('.handoff input[type=file]'));
+        const picker = find('.handoff input[type=file]');
+        const files = new DataTransfer();
+        files.items.add(new File(['Ergebnis für das Team'], 'Briefing.md'));
+        picker.files = files.files;
+        picker.dispatchEvent(new Event('change', { bubbles: true }));
+        await click('Text übernehmen');
+        await click('Freigeben');
+        await waitFor(
+          'draft preview',
+          () => find('.handoff pre')?.textContent === 'Ergebnis für das Team',
+        );
+        type('.handoff input', 'team@example.org');
+        await startTemplate('Termin mit Agenda');
+        await waitFor('agenda step', () => button('Notizen übernehmen'));
+        type('.notes textarea', 'Nächste Schritte');
+        await click('Notizen übernehmen');
+        await click('Freigeben');
+        await waitFor('calendar fields', () => find('.handoff input[type=datetime-local]'));
+        if (button('Termin speichern')) throw Error('A date is required');
+        type('.handoff input[type=datetime-local]', '2027-05-04T10:00');
+        await waitFor('valid appointment', () => button('Termin speichern'));
         await click('Vorlagen');
         await click('Laufende Git-Arbeit übernehmen');
         await waitFor('form', () => find('.modal textarea'));
@@ -263,6 +296,29 @@ if (location.hostname === 'tauri.localhost') {
           () =>
             find('.notes textarea')?.value === 'Nachträgliche Änderung' &&
             find('.execution pre')?.textContent === 'Überarbeitet für Freitag',
+        );
+        await click('Verlauf');
+        await click('Termin mit Agenda');
+        await waitFor(
+          'resumed appointment',
+          () =>
+            button('Termin speichern') &&
+            find('.handoff input[type=datetime-local]')?.value === '2027-05-04T10:00' &&
+            find('.handoff pre')?.textContent === 'Nächste Schritte',
+        );
+        await click('Verlauf');
+        await click('Briefing per E-Mail');
+        await waitFor(
+          'resumed mail',
+          () =>
+            button('Mail-App öffnen') &&
+            find('.handoff input')?.value === 'team@example.org' &&
+            find('.handoff pre')?.textContent === 'Ergebnis für das Team',
+        );
+        // Never open an external mail handler or a native save dialog in this test.
+        await click('Manuell übernommen');
+        await waitFor('confirmed handoff', () =>
+          find('.execution')?.textContent.includes('Workflow abgeschlossen'),
         );
         document.title = 'smoke:ok';
       }
