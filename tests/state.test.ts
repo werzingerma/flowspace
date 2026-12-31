@@ -198,7 +198,7 @@ test('upgrade v0.3 without touching earlier data or losing personal progress', (
     [...next.data.savedActions, ...next.data.savedActions],
     [{ id: 'bad', step: { kind: 'web', label: 'Test', url: 'file:///tmp' } }],
   ]) {
-    store.setItem('flowspace.v5', JSON.stringify({ ...next.data, savedActions: bad }));
+    store.setItem('flowspace.v6', JSON.stringify({ ...next.data, savedActions: bad }));
     assert.ok(load(store).error);
   }
 });
@@ -232,9 +232,9 @@ test('v0.4 runs keep their cursor and legacy steps without reconstructed outputs
     { ...run, workflow: { ...plan, steps: [{ kind: 'copy', label: 'copy', source: 'unknown' }] } },
   ]) {
     const raw = JSON.stringify({ ...data, runs: [broken] });
-    store.setItem('flowspace.v5', raw);
+    store.setItem('flowspace.v6', raw);
     assert.ok(load(store).error);
-    assert.equal(store.getItem('flowspace.v5'), raw);
+    assert.equal(store.getItem('flowspace.v6'), raw);
   }
 });
 
@@ -280,4 +280,28 @@ test('workspace action pins follow edits and disappear on deletion without affec
   assert.deepEqual(removed.spaces[0].pinnedActions, []);
   assert.equal(removed.runs[0].workflow.steps[0].label, 'Plan prüfen');
   assert.equal(removeWorkspace(data, first.id).savedActions[0].id, action.id);
+});
+
+test('upgrade v0.5 without losing an unfinished approval, its inputs or pinned actions', () => {
+  const store = memoryStorage();
+  const space = createWorkspace('Planung');
+  const plan = templates.find((p) => p.id === 'update')!;
+  const run = {
+    ...startPersonal(plan, 'Freitag', 'Notizen'),
+    cursor: 2,
+    outputs: { collect: 'Notizen', draft: 'Vorschau' },
+    revision: { stepId: 'confirm', editing: true, text: 'Noch offen' },
+  };
+  const savedActions = saveAction([], plan.steps[1]);
+  space.pinnedActions = [savedActions[0].id];
+  const data = { ...initialData(), spaces: [space], runs: [run], active: run.id, savedActions };
+  const original = JSON.stringify(data);
+  store.setItem('flowspace.v5', original);
+  store.setItem('flowspace.v4', '{');
+  assert.deepEqual(load(store), { data });
+  save({ ...data, active: '' }, store);
+  assert.equal(load(store).data.active, '');
+  assert.equal(store.getItem('flowspace.v5'), original);
+  store.setItem('flowspace.v6', '{');
+  assert.ok(load(store).error);
 });
