@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { X, Plus, FolderGit2, Download } from 'lucide-react';
+import { Dialog } from './Dashboard.tsx';
+import type { Workspace } from './state.ts';
+import { Plus, FolderGit2, Download } from 'lucide-react';
 import { desktop, lookup, pickRepo, existingStatus } from './adapters.ts';
 import { adoptTask } from './repositories.ts';
 import {
@@ -19,16 +21,29 @@ import {
 
 type Props = {
   plans: Template[];
+  spaces: Workspace[];
+  currentSpace?: string;
   initial: string;
   paths: string[];
   addPath: (p: string) => void;
   close: () => void;
   start: (run: Run) => void;
 };
-export default function NewTask({ plans, initial, paths, addPath, close, start }: Props) {
-  const [existing, setExisting] = useState(false);
-  const [id, setId] = useState(initial);
-  const plan = plans.find((p) => p.id === id) ?? plans[0];
+export default function NewTask({
+  plans,
+  initial,
+  paths,
+  addPath,
+  close,
+  start: begin,
+  spaces,
+  currentSpace,
+}: Props) {
+  const [existing, setExisting] = useState(initial === 'adopt');
+  const [workspace, setWorkspace] = useState(currentSpace ?? '');
+  const start = (run: Run) => begin(workspace ? { ...run, workspaceId: workspace } : run);
+  const id = initial === 'adopt' ? 'dev' : initial;
+  const plan = plans.find((p) => p.id === id)!;
   const [source, setSource] = useState('');
   const [title, setTitle] = useState('');
   const [branch, setBranch] = useState('');
@@ -63,12 +78,14 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
     }
   }
   return (
-    <div className="backdrop">
+    <Dialog
+      title={existing ? 'Laufende Arbeit' : plan.name}
+      close={() => {
+        if (!busy) close();
+      }}
+    >
       <form
-        className="modal"
-        role="dialog"
-        aria-modal
-        aria-label="Workflow starten"
+        className="stack"
         onSubmit={(e) => {
           e.preventDefault();
           if (!ready) return;
@@ -84,19 +101,7 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
           } else start(startRun(resolved, plan, needs ? selected : [], target, editor));
         }}
       >
-        <header>
-          <h2>Workflow starten</h2>
-          <button
-            type="button"
-            className="icon"
-            aria-label="Schließen"
-            disabled={busy}
-            onClick={close}
-          >
-            <X />
-          </button>
-        </header>
-        {dev && (
+        {plan.id === 'dev' && (
           <div className="task-mode" role="group" aria-label="Arbeitsstand">
             <button
               type="button"
@@ -127,13 +132,19 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
             Übernimmt die aktiven Branches der ausgewählten Repos. Dateien und Branches bleiben
             unverändert.
           </p>
-        ) : (
+        ) : null}
+        {spaces.length > 0 && (
           <label>
-            Workflow
-            <select value={plan.id} onChange={(e) => setId(e.target.value)}>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
+            Workspace
+            <select
+              value={workspace}
+              disabled={busy}
+              onChange={(e) => setWorkspace(e.target.value)}
+            >
+              <option value="">Ohne Workspace</option>
+              {spaces.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
                 </option>
               ))}
             </select>
@@ -286,6 +297,6 @@ export default function NewTask({ plans, initial, paths, addPath, close, start }
           {existing ? (busy ? 'Wird geladen …' : 'Arbeit übernehmen') : 'Workflow starten'}
         </button>
       </form>
-    </div>
+    </Dialog>
   );
 }

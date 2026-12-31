@@ -1,33 +1,61 @@
-import Builder from './Builder.tsx';
-import Timebook from './Timebook.tsx';
-import RunView from './RunView.tsx';
-import NewTask from './NewTask.tsx';
-import {
-  Clock,
-  Workflow,
-  LayoutDashboard,
-  Plus,
-  ChevronRight,
-  ListChecks,
-  HardDrive,
-  PanelLeft,
-} from 'lucide-react';
 import { useState, useLayoutEffect } from 'react';
+import {
+  AppWindow,
+  Boxes,
+  ChevronRight,
+  HardDrive,
+  History,
+  LayoutDashboard,
+  PanelLeft,
+  Plus,
+  Settings2,
+  Workflow,
+} from 'lucide-react';
 import { desktop } from './adapters.ts';
-import { templates, type Run } from './workflow.ts';
-import { load, save } from './state.ts';
+import { templates, type Run, type Template } from './workflow.ts';
+import { changeTemplates, load, save, removeWorkspace, type Workspace } from './state.ts';
+import { Apps, Overview, HistoryView, Library } from './Library.tsx';
+import Dashboard, { WorkspaceEditor, Dialog } from './Dashboard.tsx';
+import Builder from './Builder.tsx';
+import NewTask from './NewTask.tsx';
+import RunView from './RunView.tsx';
+import './hub.css';
+
 const start = load();
+const sections = [
+  ['Übersicht', LayoutDashboard],
+  ['Meine Workflows', Workflow],
+  ['Apps & Integrationen', AppWindow],
+  ['Vorlagen', Boxes],
+  ['Verlauf', History],
+] as const;
+type Page = (typeof sections)[number][0] | 'Einstellungen' | 'Workspace' | 'Durchlauf' | 'Builder';
+
 export default function App() {
   const [data, set] = useState(start.data);
-  const [page, show] = useState('Workspace');
-  const [dialog, setDialog] = useState('');
-  const [warning, warn] = useState(start.error);
-  const [busy, setBusy] = useState(false);
+  const [page, show] = useState<Page>(() =>
+    data.resume && data.active
+      ? 'Durchlauf'
+      : data.resume && data.currentSpace
+        ? 'Workspace'
+        : 'Übersicht',
+  );
+  const [editing, edit] = useState<Workspace | 'new'>();
+  const [dialog, launch] = useState('');
+  const [draft, setDraft] = useState<Template>();
+  const [revision, reset] = useState(0);
+  const [dirty, flag] = useState(false);
+  const [pending, defer] = useState<{ action: () => void }>();
   const [compact, collapse] = useState(false);
-  const plans = [...templates, ...data.custom];
-  const { runs, active } = data;
-  const run = runs.find((r) => r.id === active);
-  const preview = !desktop || (page === 'Workspace' && run?.example);
+  const [busy, setBusy] = useState(false);
+  const [warning, warn] = useState(start.error);
+  const run = data.runs.find((r) => r.id === data.active);
+  const space = data.spaces.find((s) => s.id === data.currentSpace);
+  const plans = [
+    ...data.custom,
+    ...templates.filter((t) => t.id !== 'dev' && t.id !== 'review'),
+    ...templates.filter((t) => t.id === 'dev' || t.id === 'review'),
+  ];
   useLayoutEffect(() => {
     if (start.error) return;
     try {
@@ -37,75 +65,113 @@ export default function App() {
       warn('Speichern fehlgeschlagen. Daten vor dem Schließen sichern.');
     }
   }, [data]);
-  function update(changes: Partial<Run>) {
-    if (!run) return;
-    set((d) => ({
-      ...d,
-      runs: d.runs.map((r) => (r.id === run.id ? { ...r, ...changes } : r)),
-    }));
+
+  function navigate(action: () => void) {
+    if (busy) return;
+    if (dirty) defer({ action });
+    else action();
   }
+  function go(next: Page) {
+    navigate(() => {
+      set((d) => ({ ...d, active: '', currentSpace: '' }));
+      show(next);
+    });
+  }
+  const openSpace = (s: Workspace) =>
+    navigate(() => {
+      set((d) => ({ ...d, currentSpace: s.id, active: '' }));
+      show('Workspace');
+    });
+  const showRun = (r: Run) =>
+    navigate(() => {
+      set((d) => ({ ...d, active: r.id, currentSpace: r.workspaceId ?? '' }));
+      show('Durchlauf');
+    });
+  const create = () => navigate(() => edit('new'));
+  const library = () => go('Vorlagen');
+  function build(plan?: Template) {
+    navigate(() => {
+      setDraft(plan);
+      reset((n) => n + 1);
+      set((d) => ({
+        ...d,
+        active: '',
+        currentSpace: page === 'Workspace' || page === 'Builder' ? d.currentSpace : '',
+      }));
+      show('Builder');
+    });
+  }
+  function addPath(p: string) {
+    set((d) => ({ ...d, paths: [...new Set([...d.paths, p])] }));
+  }
+  const actions = { build, launch, showRun, library, openSpace, create };
+  const current =
+    page === 'Durchlauf'
+      ? run?.title
+      : page === 'Workspace'
+        ? space?.name
+        : page === 'Builder'
+          ? draft?.name || 'Neuer Workflow'
+          : page;
+  const simulation =
+    page === 'Durchlauf' &&
+    (run?.example ||
+      (!desktop &&
+        (run?.paths.length || run?.workflow.steps.some((step) => step.kind === 'report'))));
+  const section = page === 'Builder' ? 'Meine Workflows' : page;
   return (
     <div className={'shell' + (compact ? ' compact' : '')}>
-      <nav>
+      <nav aria-label="Hauptnavigation">
         <div className="brand">
           <img src="/mark.svg" alt="" />
           Flowspace
         </div>
-        <button className="primary full" disabled={busy} onClick={() => setDialog('dev')}>
+        <button className="primary full" disabled={busy} onClick={() => build()}>
           <Plus />
-          Neue Aufgabe
+          Workflow erstellen
         </button>
-        <button
-          className={'menu ' + (page === 'Workspace' ? 'selected' : '')}
-          disabled={busy}
-          onClick={() => show('Workspace')}
-        >
-          <LayoutDashboard />
-          Workspace
-        </button>
-        <button
-          className={'menu ' + (page === 'Workflows' ? 'selected' : '')}
-          disabled={busy}
-          onClick={() => show('Workflows')}
-        >
-          <Workflow />
-          Workflows
-        </button>
-        <button
-          className={'menu ' + (page === 'Zeit' ? 'selected' : '')}
-          disabled={busy}
-          onClick={() => show('Zeit')}
-        >
-          <Clock />
-          Zeiterfassung
-        </button>
+        {sections.map(([key, Icon]) => (
+          <button
+            key={key}
+            className={'menu ' + (section === key ? 'selected' : '')}
+            disabled={busy}
+            onClick={() => go(key)}
+          >
+            <Icon />
+            {key}
+          </button>
+        ))}
         <div className="rule" />
-        <small className="eyebrow">Aufgaben</small>
+        <small className="eyebrow">Workspaces</small>
         <div className="tasklist">
-          {runs.map((r) => (
+          {data.spaces.map((s) => (
             <button
-              key={r.id}
+              className={'menu space-nav ' + (space?.id === s.id ? 'selected' : '')}
+              key={s.id}
               disabled={busy}
-              className={
-                'menu task ' + (page === 'Workspace' && r.id === run?.id ? 'selected' : '')
-              }
-              onClick={() => {
-                show('Workspace');
-                set({ ...data, active: r.id });
-              }}
+              onClick={() => openSpace(s)}
             >
-              <ListChecks />
-              <span>
-                {r.ticket?.key ?? r.workflow.name} {r.example ? ' · Beispiel' : ''}
-                <small>{r.title}</small>
-              </span>
+              <span className={'dot ' + s.color} />
+              {s.name}
             </button>
           ))}
+          <button className="menu new-space" disabled={busy} onClick={create}>
+            <Plus />
+            Workspace erstellen
+          </button>
         </div>
+        <button
+          className={'menu ' + (page === 'Einstellungen' ? 'selected' : '')}
+          disabled={busy}
+          onClick={() => go('Einstellungen')}
+        >
+          <Settings2 />
+          Einstellungen
+        </button>
         <footer>
           <HardDrive />
           <div>
-            Lokale Sitzung<small>{desktop ? 'Desktop' : 'Browser-Vorschau'}</small>
+            Lokale Sitzung<small>{desktop ? 'Desktop' : 'Browser-Vorschau'} · v0.3</small>
           </div>
         </footer>
       </nav>
@@ -115,58 +181,200 @@ export default function App() {
             <PanelLeft />
           </button>
           <ChevronRight />
-          {page}
-          <ChevronRight />
-          <strong>{page === 'Workspace' ? (run?.title ?? 'Übersicht') : 'Lokal'}</strong>
+          {space && page !== 'Workspace' ? (
+            <>
+              <button className="crumb" onClick={() => openSpace(space)} disabled={busy}>
+                {space.name}
+              </button>
+              <ChevronRight />
+            </>
+          ) : page === 'Builder' || page === 'Durchlauf' ? (
+            <>
+              <button
+                className="crumb"
+                onClick={() => go(page === 'Builder' ? 'Meine Workflows' : 'Verlauf')}
+                disabled={busy}
+              >
+                {page === 'Builder' ? 'Meine Workflows' : 'Verlauf'}
+              </button>
+              <ChevronRight />
+            </>
+          ) : null}
+          <strong>{current}</strong>
           <span className="spacer" />
-          {preview && <span className="demo">Simulation · kein Git-Zugriff</span>}
+          {simulation ? (
+            <span className="demo">Simulation · kein Git-Zugriff</span>
+          ) : (
+            !desktop && <span className="muted">Browser-Vorschau</span>
+          )}
         </div>
-        {warning && <div className="warning">{warning}</div>}
-        {page === 'Zeit' ? (
-          <Timebook
-            paths={data.paths}
-            add={(path) => set((d) => ({ ...d, paths: [...new Set([...d.paths, path])] }))}
+        {warning && (
+          <div className="warning" role="alert">
+            {warning}
+          </div>
+        )}
+        {page === 'Übersicht' && <Overview data={data} {...actions} />}
+        {(page === 'Meine Workflows' || page === 'Vorlagen') && (
+          <Library custom={page === 'Meine Workflows' ? data.custom : undefined} {...actions} />
+        )}
+        {page === 'Apps & Integrationen' && (
+          <Apps spaces={data.spaces} build={build} openSpace={openSpace} />
+        )}
+        {page === 'Verlauf' && <HistoryView data={data} showRun={showRun} />}
+        {page === 'Einstellungen' && (
+          <article className="hub">
+            <h1>Einstellungen</h1>
+            <h2>Beim Öffnen</h2>
+            <label className="choice">
+              <input
+                type="checkbox"
+                checked={data.resume}
+                onChange={(e) => set({ ...data, resume: e.target.checked })}
+              />
+              Letzten Workspace oder Durchlauf wieder öffnen
+            </label>
+            <h2>Lokale Daten</h2>
+            <p>
+              Flowspace speichert Workspaces, Web-Adressen, Notizen und Workflow-Verläufe
+              unverschlüsselt in diesem Profil. Trage keine Passwörter oder Zugriffsschlüssel ein.
+            </p>
+            <p className="intro">
+              {desktop
+                ? 'Für Git-Zugriff ist in jeder Sitzung eine Freigabe erforderlich.'
+                : 'Git und Editorstarts werden in der Browser-Vorschau simuliert. Web-Links und die Zwischenablage sind aktiv.'}
+            </p>
+          </article>
+        )}
+        {page === 'Workspace' && space && (
+          <Dashboard
+            key={space.id}
+            space={space}
+            plans={plans}
+            runs={data.runs}
+            {...actions}
+            change={(updated) =>
+              set((d) => ({
+                ...d,
+                spaces: d.spaces.map((s) => (s.id === updated.id ? updated : s)),
+              }))
+            }
+            edit={() => edit(space)}
           />
-        ) : page === 'Workflows' ? (
+        )}
+        {page === 'Builder' && (
           <Builder
+            key={revision}
+            initial={draft}
+            links={space?.links}
             custom={data.custom}
-            change={(custom) => set({ ...data, custom })}
-            launch={setDialog}
+            launch={launch}
+            onDirty={flag}
+            change={(custom, saved) => {
+              setDraft(saved);
+              set((d) => {
+                const next = changeTemplates(d, custom);
+                if (!space || !saved) return next;
+                return {
+                  ...next,
+                  spaces: next.spaces.map((s) =>
+                    s.id !== space.id
+                      ? s
+                      : {
+                          ...s,
+                          pinned: [...new Set([...s.pinned, saved.id])],
+                          panels: s.panels.includes('flows') ? s.panels : [...s.panels, 'flows'],
+                        },
+                  ),
+                };
+              });
+            }}
           />
-        ) : run ? (
+        )}
+        {page === 'Durchlauf' && run && (
           <RunView
             key={run.id}
             run={run}
             data={data}
             busy={busy}
             setBusy={setBusy}
-            update={update}
-            remove={() => set({ ...data, runs: runs.filter((r) => r.id !== run.id), active: '' })}
-            addPath={(p) => set((d) => ({ ...d, paths: [...new Set([...d.paths, p])] }))}
+            addPath={addPath}
+            update={(patch) =>
+              set((d) => ({
+                ...d,
+                runs: d.runs.map((r) => (r.id === run.id ? { ...r, ...patch } : r)),
+                ...('workspaceId' in patch ? { currentSpace: patch.workspaceId ?? '' } : {}),
+              }))
+            }
+            remove={() => {
+              set((d) => ({ ...d, runs: d.runs.filter((r) => r.id !== run.id), active: '' }));
+              show(space ? 'Workspace' : 'Verlauf');
+            }}
           />
-        ) : (
-          <article>
-            <h1>Dein Workspace</h1>
-            <button className="primary" onClick={() => setDialog('dev')}>
-              <Plus />
-              Erste Aufgabe anlegen
-            </button>
-          </article>
         )}
       </main>
+      {editing && (
+        <WorkspaceEditor
+          spaces={data.spaces}
+          space={editing === 'new' ? undefined : editing}
+          close={() => edit(undefined)}
+          save={(next) => {
+            set((d) => ({
+              ...d,
+              currentSpace: next.id,
+              active: '',
+              spaces:
+                editing === 'new'
+                  ? [...d.spaces, next]
+                  : d.spaces.map((s) => (s.id === next.id ? next : s)),
+            }));
+            edit(undefined);
+            show('Workspace');
+          }}
+          remove={(s) => {
+            set((d) => removeWorkspace(d, s.id));
+            edit(undefined);
+            show('Übersicht');
+          }}
+        />
+      )}
       {dialog && (
         <NewTask
           plans={plans}
           initial={dialog}
+          spaces={data.spaces}
+          currentSpace={space?.id}
           paths={data.paths}
-          close={() => setDialog('')}
-          addPath={(path) => set((d) => ({ ...d, paths: [...new Set([...d.paths, path])] }))}
+          addPath={addPath}
+          close={() => launch('')}
           start={(r) => {
-            set((d) => ({ ...d, runs: [r, ...d.runs], active: r.id }));
-            show('Workspace');
-            setDialog('');
+            set((d) => ({
+              ...d,
+              runs: [r, ...d.runs],
+              active: r.id,
+              currentSpace: r.workspaceId ?? '',
+            }));
+            show('Durchlauf');
+            launch('');
           }}
         />
+      )}
+      {pending && (
+        <Dialog title="Entwurf verwerfen?" close={() => defer(undefined)}>
+          <p>Deine Änderungen sind noch nicht gespeichert.</p>
+          <div className="row">
+            <button onClick={() => defer(undefined)}>Weiter bearbeiten</button>
+            <button
+              className="danger"
+              onClick={() => {
+                flag(false);
+                defer(undefined);
+                pending.action();
+              }}
+            >
+              Verwerfen
+            </button>
+          </div>
+        </Dialog>
       )}
     </div>
   );
