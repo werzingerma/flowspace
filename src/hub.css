@@ -96,7 +96,7 @@
 }
 .source,
 .workspace-prompt,
-.links-list .shortcut,
+.links-list > .row,
 .list-panel,
 .outline {
   border-radius: 14px;
@@ -231,7 +231,7 @@ button.item:not(.workspace-prompt):hover,
   color: var(--violet);
   margin: 0 6px;
 }
-.links-list .shortcut {
+.links-list > .row {
   padding: 10px 14px;
 }
 .filters {

@@ -89,14 +89,15 @@ export default function App() {
     });
   const create = () => navigate(() => edit('new'));
   const library = () => go('Vorlagen');
-  function build(plan?: Template) {
+  function build(plan?: Template, sourceSpace?: Workspace) {
     navigate(() => {
       setDraft(plan);
       reset((n) => n + 1);
       set((d) => ({
         ...d,
         active: '',
-        currentSpace: page === 'Workspace' || page === 'Builder' ? d.currentSpace : '',
+        currentSpace:
+          sourceSpace?.id ?? (page === 'Workspace' || page === 'Builder' ? d.currentSpace : ''),
       }));
       show('Builder');
     });
@@ -270,7 +271,13 @@ export default function App() {
           <Builder
             key={revision}
             initial={draft}
-            links={space?.links}
+            links={
+              space?.links ??
+              data.spaces.flatMap((s) =>
+                s.links.map((l) => ({ ...l, name: s.name + ' · ' + l.name })),
+              )
+            }
+            scoped={!!space}
             custom={data.custom}
             launch={launch}
             onDirty={flag}

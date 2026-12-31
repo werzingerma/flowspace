@@ -8,12 +8,21 @@ const blank = (): Template => ({ id: '', name: '', steps: [] });
 type Props = {
   initial?: Template;
   links?: WebLink[];
+  scoped?: boolean;
   onDirty?: (dirty: boolean) => void;
   custom: Template[];
   change: (templates: Template[], saved?: Template) => void;
   launch: (id: string) => void;
 };
-export default function Builder({ custom, change, launch, initial, links = [], onDirty }: Props) {
+export default function Builder({
+  custom,
+  change,
+  launch,
+  initial,
+  links = [],
+  scoped,
+  onDirty,
+}: Props) {
   const [draft, setDraft] = useState(() => initial ?? blank());
   const [drag, setDrag] = useState(-1);
   const [dirty, flag] = useState(false);
@@ -42,7 +51,7 @@ export default function Builder({ custom, change, launch, initial, links = [], o
     const label = link?.name ?? labels[kind];
     return (
       <button
-        key={link?.url ?? kind}
+        key={link ? link.url + ' ' + link.name : kind}
         onClick={() =>
           edit({ steps: [...draft.steps, { kind, label, ...(link ? { url: link.url } : {}) }] })
         }
@@ -210,9 +219,7 @@ export default function Builder({ custom, change, launch, initial, links = [], o
         <div className="panel palette">
           <h3>{builtIn ? 'Standardvorlage' : 'Schritt hinzufügen'}</h3>
           {builtIn ? (
-            <p>
-              Dupliziere die Vorlage, um Schritte zu benennen und per Drag-and-drop zu verschieben.
-            </p>
+            <p>Wähle „Als Kopie anpassen“, um die Schritte zu bearbeiten und neu anzuordnen.</p>
           ) : (
             <>
               {action('write')}
@@ -221,7 +228,9 @@ export default function Builder({ custom, change, launch, initial, links = [], o
               {action('web')}
               {links.length > 0 && (
                 <>
-                  <small className="eyebrow">Aus diesem Workspace</small>
+                  <small className="eyebrow">
+                    {scoped ? 'Aus diesem Workspace' : 'Meine Web-Apps'}
+                  </small>
                   {links.map((link) => action('web', link))}
                 </>
               )}

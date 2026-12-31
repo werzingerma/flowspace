@@ -422,7 +422,7 @@ export default function Dashboard({
           <p>
             {id === 'recent'
               ? 'Noch kein Durchlauf in diesem Workspace.'
-              : 'Alle Durchläufe sind abgeschlossen oder noch nicht gestartet.'}
+              : 'Hier erscheinen deine offenen Durchläufe.'}
           </p>
         );
       }

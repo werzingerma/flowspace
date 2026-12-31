@@ -31,7 +31,10 @@ import { symbols } from './Execution.tsx';
 import { WebShortcut } from './Dashboard.tsx';
 import type { Data, Workspace } from './state.ts';
 
-type Actions = { build: (plan?: Template) => void; launch: (id: string) => void };
+type Actions = {
+  build: (plan?: Template, sourceSpace?: Workspace) => void;
+  launch: (id: string) => void;
+};
 type RunActions = { showRun: (run: Run) => void };
 type HubProps = Actions &
   RunActions & {
@@ -352,7 +355,22 @@ export function Apps({
           </div>
           <div className="links-list">
             {s.links.map((l) => (
-              <WebShortcut key={l.url} link={l} />
+              <div className="row" key={l.url}>
+                <WebShortcut link={l} />
+                <button
+                  className="icon"
+                  title="Als ersten Workflow-Schritt verwenden"
+                  aria-label={'Workflow mit ' + l.name + ' erstellen'}
+                  onClick={() =>
+                    build(
+                      { id: '', name: '', steps: [{ kind: 'web', label: l.name, url: l.url }] },
+                      s,
+                    )
+                  }
+                >
+                  <Plus />
+                </button>
+              </div>
             ))}
           </div>
         </section>
