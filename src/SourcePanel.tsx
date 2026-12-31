@@ -10,6 +10,7 @@ export function SourcePanel(props: PanelProps) {
   const [preview, setPreview] = useState<Preview>();
   const [repo, setRepo] = useState(step.repository ?? '');
   const picker = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
   function load(read: () => Promise<Preview>) {
     void attempt(async () => {
       setPreview(undefined);
@@ -35,12 +36,30 @@ export function SourcePanel(props: PanelProps) {
           />
           <button
             className="document-choice"
+            data-dragging={dragging}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (e.dataTransfer.types.includes('Files')) {
+                e.dataTransfer.dropEffect = 'copy';
+                setDragging(true);
+              }
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              const files = Array.from(e.dataTransfer.files);
+              load(async () => {
+                if (files.length !== 1) throw Error('Bitte genau eine Datei auswählen.');
+                return readDocument(files[0]);
+              });
+            }}
             disabled={busy}
             onClick={() => picker.current?.click()}
           >
             <FileUp />
             <span>
-              {preview ? 'Andere Datei auswählen' : 'Datei auswählen'}
+              {preview ? 'Andere Datei auswählen' : 'Datei auswählen oder hier ablegen'}
               <small>Text oder Markdown · UTF-8 · bis 128 KiB</small>
             </span>
           </button>
@@ -81,7 +100,7 @@ export function SourcePanel(props: PanelProps) {
       )}
       {preview && (
         <div className="preview-text">
-          <strong>{preview.name}</strong>
+          <strong>{step.kind === 'import' ? preview.name : 'Release-Vorschau'}</strong>
           <pre className="action-preview" aria-label="Vorschau der Quelle">
             {preview.text}
           </pre>

@@ -65,6 +65,13 @@
   gap: 14px;
   text-align: left;
 }
+.document-choice > * {
+  pointer-events: none;
+}
+.document-choice[data-dragging='true'] {
+  background: #242142;
+  border-color: var(--violet);
+}
 .document-choice svg {
   color: var(--violet);
   width: 24px;
