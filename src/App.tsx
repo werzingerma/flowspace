@@ -263,14 +263,14 @@ export default function App() {
             </label>
             <h2>Lokale Daten</h2>
             <p>
-              Flowspace speichert Workspaces, Aktionen, Web-Adressen, Notizen, Schrittergebnisse und
-              Workflow-Verläufe unverschlüsselt in diesem Profil. Trage keine Passwörter oder
-              Zugriffsschlüssel ein.
+              Flowspace speichert Workspaces, Aktionen, Adressen, Notizen, übernommene Texte,
+              Termindaten, E-Mail-Entwürfe und den Verlauf unverschlüsselt in diesem Profil. Trage
+              keine Passwörter oder Zugriffsschlüssel ein.
             </p>
             <p className="intro">
               {desktop
                 ? 'Für Git-Zugriff ist in jeder Sitzung eine Freigabe erforderlich.'
-                : 'Git und Editorstarts werden in der Browser-Vorschau simuliert. Web-Links, Zwischenablage und Downloads sind aktiv.'}
+                : 'Lokale Git-Aktionen und Editorstarts werden simuliert. GitHub-Abrufe, Dateiaktionen, Web-Links, Zwischenablage und die Übergabe an deine Mail-App sind aktiv.'}
             </p>
           </article>
         )}
