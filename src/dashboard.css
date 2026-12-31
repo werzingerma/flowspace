@@ -1,0 +1,192 @@
+.row,
+.plain,
+.run-controls,
+.dashboard h1 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.row > * {
+  min-width: 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.plain,
+.plain:hover {
+  background: transparent;
+  border: none;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 4px 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.plain:hover {
+  color: var(--violet);
+}
+.plain > svg,
+.picker > svg:first-child {
+  color: var(--violet);
+}
+dialog.modal {
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid #373948;
+  box-shadow: 0 25px 80px #0006;
+}
+dialog.modal::backdrop {
+  background: #040511aa;
+  backdrop-filter: blur(4px);
+}
+dialog.modal:not([open]) {
+  display: none;
+}
+dialog.modal .stack {
+  gap: 14px;
+}
+.picker {
+  padding: 10px 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.picker span {
+  flex: 1;
+}
+.picker[aria-pressed='true'] {
+  border-color: #7566dc;
+  background: #292646;
+  color: #ede9ff;
+}
+.picker[aria-pressed='true'] > svg:last-child {
+  color: var(--violet);
+}
+.danger {
+  color: #ffa8a8;
+}
+.violet {
+  --tint: #a397ff;
+}
+.mint {
+  --tint: #5edeb0;
+}
+.gold {
+  --tint: #ffb260;
+}
+.sky {
+  --tint: #69b8ff;
+}
+.rose {
+  --tint: #ff8bae;
+}
+.swatch,
+.dot {
+  display: inline-flex;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 3px;
+}
+.swatch {
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  color: #151523;
+  border-color: transparent;
+}
+.swatch:hover {
+  background: var(--tint);
+  box-shadow: 0 0 0 3px #ffffff38;
+}
+.dashboard .title,
+.dashboard .title .row,
+.empty .row {
+  flex-wrap: wrap;
+}
+.dashboard .title {
+  margin-bottom: 26px;
+}
+.dashboard .title > div:first-child {
+  min-width: 0;
+}
+.dashboard h1 {
+  gap: 11px;
+}
+.dashboard .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+}
+.dashboard .widget {
+  min-height: 180px;
+}
+.dashboard .widget .stack {
+  gap: 10px;
+}
+.empty {
+  text-align: center;
+  border: 1px dashed #383b50;
+  border-radius: 16px;
+  padding: 42px 18px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 9px;
+  background: var(--panel);
+}
+.empty-space {
+  min-height: 365px;
+  background:
+    radial-gradient(#30303e 0.9px, transparent 1px) 0 0/19px 19px,
+    linear-gradient(180deg, #161620, #13141e);
+}
+.empty .row {
+  margin-top: 14px;
+  justify-content: center;
+}
+.empty h2 {
+  margin-bottom: 0;
+}
+.empty-symbol {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  background: #322d59;
+  color: #bdadff;
+  border: 1px solid #4a417c;
+  border-radius: 15px;
+}
+.empty-symbol svg {
+  width: 25px;
+  height: 25px;
+}
+.shortcut {
+  min-width: 0;
+  flex: 1;
+}
+.shortcut .plain {
+  width: 100%;
+}
+.shortcut span {
+  flex: 1;
+  min-width: 0;
+}
+.shortcut .plain > svg:last-child {
+  color: var(--muted);
+  width: 14px;
+}
+.memo-field {
+  resize: vertical;
+  min-height: 132px;
+  margin: 0;
+  padding: 0 3px;
+  border: none;
+  background: none;
+  line-height: 1.6;
+}
