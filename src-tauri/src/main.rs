@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod activity;
+mod export;
 mod links;
 mod repository;
 #[cfg(all(test, windows, feature = "custom-protocol"))]
@@ -165,6 +166,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
         .manage(Trusted::default())
         .invoke_handler(tauri::generate_handler![
             links::open_link,
+            export::export_notes,
             pick_repo,
             inspect,
             observe,
