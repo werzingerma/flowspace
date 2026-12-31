@@ -1,3 +1,4 @@
+import { validRepo } from './sources.ts';
 import { webUrl } from './links.ts';
 
 type App = {
@@ -24,13 +25,18 @@ export const apps = {
   },
   files: {
     name: 'Dateien',
-    description: 'Sichere deine Notizen als Markdown oder Textdatei.',
+    description: 'Lies lokale Textdateien ein oder sichere Ergebnisse als Markdown und Text.',
     group: 'personal',
   },
   flowspace: {
     name: 'Flowspace',
     description: 'Plane manuelle Aufgaben und prüfe Texte vor der Weitergabe.',
     group: 'personal',
+  },
+  github: {
+    name: 'GitHub',
+    description: 'Hole die neuesten Release-Notizen eines öffentlichen Projekts.',
+    group: 'development',
   },
   git: {
     name: 'Git',
@@ -52,6 +58,14 @@ export type AppId = keyof typeof apps;
 export const appIds = Object.keys(apps) as AppId[];
 
 export const fields = {
+  repository: {
+    label: 'GitHub-Repository (optional)',
+    placeholder: 'cli/cli',
+    initial: '',
+    error: 'Verwende Name/Projekt ohne Link oder Zugangsdaten.',
+    hint: 'Leer lassen, um das Projekt erst beim Abruf zu wählen.',
+    valid: (text: string) => !text || validRepo(text),
+  },
   pattern: {
     label: 'Textvorlage',
     placeholder: 'Agenda für {{titel}}',
@@ -92,6 +106,8 @@ export const access = {
   session: { label: 'Nur dieser Durchlauf', simulated: false },
   link: { label: 'Link im Browser öffnen', simulated: false },
   clipboard: { label: 'Zwischenablage ersetzen', simulated: false },
+  readFile: { label: 'Ausgewählte Datei lokal lesen', simulated: false },
+  github: { label: 'Projektname an api.github.com senden', simulated: false },
   file: { label: 'Neue Datei im Speicherdialog', simulated: false },
   readGit: { label: 'Freigegebene Repositories lesen', simulated: true },
   writeGit: { label: 'Lokalen Branch anlegen und aktivieren', simulated: true },
@@ -111,6 +127,7 @@ export function accessLabel(kind: StepKind, desktop: boolean) {
 }
 
 type Action = {
+  panel?: 'source' | 'approval' | 'report';
   textInput?: boolean;
   textOutput?: string;
   access: keyof typeof access;
@@ -154,6 +171,34 @@ const definitions = {
     context: 'personal',
     fields: ['pattern'],
   },
+  import: {
+    panel: 'source',
+    textOutput: 'Dateiinhalt',
+    access: 'readFile',
+    app: 'files',
+    label: 'Textdatei einlesen',
+    button: 'Datei auswählen',
+    input: 'Eine .txt- oder .md-Datei',
+    output: 'Text als Schrittergebnis',
+    description:
+      'Prüfe den Inhalt einer lokalen Datei. Erst nach deiner Bestätigung wird der Text im Durchlauf gespeichert.',
+    context: 'personal',
+    fields: [],
+  },
+  release: {
+    panel: 'source',
+    textOutput: 'Release-Notizen',
+    access: 'github',
+    app: 'github',
+    label: 'GitHub-Release abrufen',
+    button: 'Release abrufen',
+    input: 'Öffentliches GitHub-Repository',
+    output: 'Version, Release-Notizen und Link',
+    description:
+      'Ruft das letzte stabile Release direkt von GitHub ab. Übernimm den Text nach deiner Prüfung.',
+    context: 'personal',
+    fields: ['repository'],
+  },
   export: {
     textInput: true,
     access: 'file',
@@ -167,6 +212,7 @@ const definitions = {
     fields: ['filename'],
   },
   approve: {
+    panel: 'approval',
     textInput: true,
     textOutput: 'Freigegebener Text',
     access: 'session',
@@ -216,6 +262,7 @@ const definitions = {
     fields: ['url'],
   },
   report: {
+    panel: 'report',
     textOutput: 'Tagesentwürfe',
     access: 'readGit',
     app: 'timebook',

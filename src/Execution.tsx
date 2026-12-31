@@ -87,7 +87,7 @@ export function Execution({
     update({ cursor: next.cursor, events: next.events });
   }
   async function execute(recheck = false) {
-    if ((!current && !recheck) || busy || (!recheck && current.kind === 'report')) return;
+    if ((!current && !recheck) || busy || (!recheck && actions[current.kind].panel)) return;
     setBusy(true);
     setError('');
     setResults([]);
@@ -199,7 +199,7 @@ export function Execution({
             {results.map((r, i) => (
               <small key={i}>{r}</small>
             ))}
-            {current.kind !== 'report' && current.kind !== 'approve' && (
+            {!actions[current.kind].panel && (
               <button
                 className="primary full"
                 disabled={busy || blockedEditor || (current.kind === 'review' && needsCheck)}

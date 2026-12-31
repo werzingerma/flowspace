@@ -11,11 +11,15 @@ import {
   NotebookPen,
   ClipboardCopy,
   FileDown,
+  FileUp,
+  PackageOpen,
   TextQuote,
   type LucideIcon,
 } from 'lucide-react';
 export const symbols: Record<StepKind, LucideIcon> = {
   write: NotebookPen,
+  import: FileUp,
+  release: PackageOpen,
   export: FileDown,
   format: TextQuote,
   web: Globe,

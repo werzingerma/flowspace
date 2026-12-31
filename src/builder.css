@@ -141,6 +141,7 @@
 .palette p {
   font-size: 12px;
 }
+.tone-import,
 .tone-write,
 .tone-editor {
   --tone: #78befe;
@@ -150,6 +151,7 @@
 .tone-web {
   --tone: #60dbb4;
 }
+.tone-release,
 .tone-copy,
 .tone-manual,
 .tone-report {

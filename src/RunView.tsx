@@ -9,6 +9,8 @@ import {
   Settings2,
 } from 'lucide-react';
 import { approvalStatus } from './approval.ts';
+import { actions } from './actions.ts';
+import { SourcePanel } from './SourcePanel.tsx';
 import Approval from './Approval.tsx';
 import Timebook from './Timebook.tsx';
 import WidgetGrid from './WidgetGrid.tsx';
@@ -43,6 +45,8 @@ export default function RunView({
   addPath: (p: string) => void;
 }) {
   const [arrange, toggle] = useState(false);
+  const current = run.workflow.steps[run.cursor];
+  const panel = current && actions[current.kind].panel;
   const git = useRepositories(run, busy);
   const hint = resumeHint(run, git.readings);
   const layout = (run.layout ?? data.layout).filter((key) =>
@@ -155,10 +159,11 @@ export default function RunView({
             <span>{hint}</span>
           </div>
         )}
-        {run.workflow.steps[run.cursor]?.kind === 'approve' && (
-          <Approval run={run} update={update} busy={busy} />
+        {panel === 'source' && (
+          <SourcePanel key={run.cursor} run={run} update={update} busy={busy} setBusy={setBusy} />
         )}
-        {run.workflow.steps[run.cursor]?.kind === 'report' && (
+        {panel === 'approval' && <Approval run={run} update={update} busy={busy} />}
+        {panel === 'report' && (
           <Timebook
             key={run.id + run.cursor}
             paths={data.paths}

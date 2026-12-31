@@ -15,7 +15,7 @@ export default function ActionFields({
     const value = step[key] ?? '';
     const invalid = !field.valid(value);
     const props = {
-      required: true,
+      required: !field.valid(''),
       readOnly: !change,
       value,
       placeholder: field.placeholder,

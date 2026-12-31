@@ -144,7 +144,9 @@ export function Inspector({
   const consumers = steps.filter((s) => s.source === node.id);
   const nextInput = steps.findIndex((s, i) => i > index && actions[s.kind].textInput);
   const disconnected =
-    (node.kind === 'approve' || node.automatic) && !consumers.length && nextInput >= 0;
+    (node.kind === 'approve' || node.automatic || action.panel === 'source') &&
+    !consumers.length &&
+    nextInput >= 0;
   return (
     <aside className="inspector stack" aria-label="Schritteinstellungen">
       <div className="between">
@@ -275,8 +277,12 @@ export function Inspector({
       {disconnected && (
         <div className="connection-tip">
           <small>
-            {node.kind === 'approve' ? 'Die freigegebene Fassung' : 'Das automatische Ergebnis'} ist
-            noch nicht verbunden. Schritt {nextInput + 1} verwendet „
+            {node.kind === 'approve'
+              ? 'Die freigegebene Fassung'
+              : node.automatic
+                ? 'Das automatische Ergebnis'
+                : 'Das Ergebnis'}{' '}
+            ist noch nicht verbunden. Schritt {nextInput + 1} verwendet „
             {sourceName(steps, steps[nextInput])}“.
           </small>
           {!readonly && (

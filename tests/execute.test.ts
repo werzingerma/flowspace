@@ -226,3 +226,16 @@ test('editing or resuming never triggers automatic actions, advancing does', () 
   assert.equal(next.outputs?.a, 'go');
   assert.equal(updateRun(next, { cursor: 2 }).cursor, 2);
 });
+
+test('external text sources stop before reading anything and require preview acceptance', async () => {
+  for (const kind of ['import', 'release'] as const) {
+    const run = personal(createStep(kind));
+    assert.deepEqual(advanceLocal(run), run);
+    const result = await executeStep(run, {});
+    assert.equal(result.status, 'failed');
+    assert.equal(result.changes.cursor, undefined);
+    assert.equal(result.changes.outputs, undefined);
+  }
+  assert.ok(validStep({ ...createStep('release'), repository: 'cli/cli' }));
+  assert.equal(validStep({ ...createStep('release'), repository: 'a/b?secret' }), false);
+});
