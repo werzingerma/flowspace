@@ -57,6 +57,20 @@ export const templates: Template[] = [
     ],
   },
   {
+    id: 'minutes',
+    name: 'Besprechungsprotokoll',
+    steps: [
+      { kind: 'write', label: 'Ergebnisse und Aufgaben sammeln' },
+      {
+        kind: 'format',
+        label: 'Protokoll formatieren',
+        pattern: '# {{titel}}\n\n## Ergebnisse und Aufgaben\n\n{{notizen}}',
+      },
+      { kind: 'manual', label: 'Protokoll gegenlesen' },
+      { kind: 'export', label: 'Protokoll als Markdown sichern', filename: 'Protokoll.md' },
+    ],
+  },
+  {
     id: 'timebook',
     name: 'Zeiterfassung vorbereiten',
     steps: [

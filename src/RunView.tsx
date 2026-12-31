@@ -72,6 +72,7 @@ export default function RunView({
         return (
           <textarea
             aria-label="Notizen"
+            readOnly={busy}
             className="notes"
             placeholder="Gedanken, offene Fragen und nächste Schritte …"
             value={run.notes}

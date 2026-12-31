@@ -74,3 +74,23 @@ export async function lookup(ticket: Ticket): Promise<string> {
     throw Error('Kein GitHub-Issue gefunden.');
   return data.title;
 }
+
+export async function exportNotes(
+  filename: string,
+  notes: string,
+): Promise<'saved' | 'download' | 'cancelled'> {
+  if (desktop) {
+    const saved = await invoke<boolean>('export_notes', { filename, notes });
+    return saved ? 'saved' : 'cancelled';
+  }
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([notes], { type: 'text/plain;charset=utf-8' }));
+  try {
+    link.href = url;
+    link.download = filename;
+    link.click();
+    return 'download';
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}

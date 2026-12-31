@@ -35,3 +35,25 @@ test('reject unknown or incomplete actions in restored sessions', () => {
   assert.ok(validStep(a));
   assert.equal(validStep(createStep('web')), false);
 });
+
+test('validate template tokens and portable export filenames before launch', () => {
+  const format = createStep('format');
+  for (const pattern of ['\n', '{{unknown}}', '{{notizen}}{{notizen}}', '{{titel'])
+    assert.equal(validStep({ ...format, pattern }), false, pattern);
+  const step = createStep('export');
+  for (const filename of [
+    '../bad.txt',
+    'a\\b.md',
+    'C:x.md',
+    '.txt',
+    'foo.exe',
+    'CON.txt',
+    'lpt3.a.md',
+    'x\n.txt',
+    'Test.txt:alt.md',
+    'a.md ',
+  ]) {
+    assert.equal(validStep({ ...step, filename }), false, filename);
+  }
+  assert.ok(validStep({ ...step, filename: 'Für Max.V2.MD' }));
+});

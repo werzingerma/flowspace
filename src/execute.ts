@@ -1,10 +1,11 @@
 import { validStep } from './actions.ts';
-import { inspect, perform, observe, checkDiffs, type Plan } from './adapters.ts';
+import { exportNotes, inspect, perform, observe, checkDiffs, type Plan } from './adapters.ts';
 import { openLink } from './links.ts';
 import { checkState, hasPassedCheck, readRepositories } from './repositories.ts';
 import { complete, shortName, type Run } from './workflow.ts';
 
 const adapters = {
+  exportNotes,
   inspect,
   perform,
   observe,
@@ -14,9 +15,18 @@ const adapters = {
 };
 
 export type ActionResult =
+  | { status: 'cancelled' }
   | { status: 'prepared'; plan: Plan }
   | { status: 'done'; changes: Partial<Run> }
   | { status: 'failed'; error: string; feedback: string[]; changes: Partial<Run> };
+
+export function renderNotes(pattern: string, { title, notes }: Pick<Run, 'title' | 'notes'>) {
+  // A single literal pass keeps pasted tokens and replacement characters intact.
+  const text = pattern.replace(/{{(titel|notizen)}}/g, (_, key) =>
+    key === 'titel' ? title : notes,
+  );
+  return pattern.includes('{{notizen}}') ? text : [notes, text].filter(Boolean).join('\n\n');
+}
 
 function requireNotes(notes: string) {
   if (!notes.trim()) throw Error('Bitte zuerst die Notizen ausfüllen.');
@@ -34,9 +44,9 @@ export async function executeStep(
   const step = run.workflow.steps[run.cursor];
   const checking = recheck || step?.kind === 'check';
   const feedback: string[] = [];
-  function done(message: string): ActionResult {
+  function done(message: string, changes: Pick<Partial<Run>, 'notes'> = {}): ActionResult {
     const { cursor, events } = complete(run, message);
-    return { status: 'done', changes: { cursor, events } };
+    return { status: 'done', changes: { cursor, events, ...changes } };
   }
 
   try {
@@ -50,6 +60,17 @@ export async function executeStep(
         case 'write':
           requireNotes(run.notes);
           return done(step.label + ' · Notizen übernommen');
+        case 'format': {
+          const notes = renderNotes(step.pattern!, run);
+          return done(step.label + ' · Vorlage übernommen', { notes: requireNotes(notes) });
+        }
+        case 'export': {
+          const status = await ports.exportNotes(step.filename!, requireNotes(run.notes));
+          if (status === 'cancelled') return { status };
+          return done(
+            step.label + (status === 'saved' ? ' · Datei gespeichert' : ' · Download angefordert'),
+          );
+        }
         case 'copy':
           await ports.copy(requireNotes(run.notes));
           return done(step.label + ' · Kopiert');

@@ -950,3 +950,35 @@ header {
 .widget.edit .icon {
   padding: 4px;
 }
+
+.action-field {
+  display: block;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #d5d6e5;
+}
+.action-field small {
+  margin-top: 5px;
+}
+.stepLabel .action-field {
+  margin-top: 10px;
+}
+.stepLabel .action-field input {
+  margin-top: 4px;
+}
+.action-preview {
+  background: #101118;
+  padding: 12px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 210px;
+  overflow: auto;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  margin-bottom: 0;
+}
+.action code {
+  overflow-wrap: anywhere;
+}

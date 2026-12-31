@@ -16,15 +16,19 @@ import {
   Globe,
   NotebookPen,
   ClipboardCopy,
+  FileDown,
+  TextQuote,
   type LucideIcon,
 } from 'lucide-react';
-import { executeStep } from './execute.ts';
+import { executeStep, renderNotes } from './execute.ts';
 import { complete, shortName, type StepKind, type Run } from './workflow.ts';
-import { type Plan } from './adapters.ts';
+import { desktop, type Plan } from './adapters.ts';
 import { branchConflict, checkState, type Readings } from './repositories.ts';
 
 export const symbols: Record<StepKind, LucideIcon> = {
   write: NotebookPen,
+  export: FileDown,
+  format: TextQuote,
   web: Globe,
   copy: ClipboardCopy,
   report: CalendarDays,
@@ -97,6 +101,7 @@ export function Execution({
     setResults([]);
     try {
       const result = await executeStep(run, { plan, recheck });
+      if (result.status === 'cancelled') return;
       if (result.status === 'prepared') {
         setPlan(result.plan);
         return;
@@ -174,7 +179,17 @@ export function Execution({
           <>
             <small className="eyebrow">Aktueller Schritt</small>
             <h3>{current.label}</h3>
-            <p>{actions[current.kind].description}</p>
+            <p>
+              {current.kind === 'export' && !desktop
+                ? 'Fordert einen Download der aktuellen Notizen im Browser an.'
+                : actions[current.kind].description}
+            </p>
+            {current.kind === 'format' && (
+              <pre className="action-preview" aria-label="Vorschau der Notizen">
+                {renderNotes(current.pattern!, run)}
+              </pre>
+            )}
+            {current.kind === 'export' && <code>{current.filename}</code>}
             {current.kind === 'web' && <code>{current.url}</code>}
             {current.kind === 'prepare' && plan && (
               <>
@@ -213,7 +228,9 @@ export function Execution({
                   ? 'Läuft …'
                   : current.kind === 'prepare' && !plan
                     ? 'Basis prüfen'
-                    : actions[current.kind].button}
+                    : current.kind === 'export' && !desktop
+                      ? 'Herunterladen'
+                      : actions[current.kind].button}
               </button>
             )}
             {current.kind === 'editor' && (

@@ -1,7 +1,8 @@
+import ActionFields from './ActionFields.tsx';
 import { actions, apps, createStep, kinds } from './actions.ts';
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, GripVertical, Plus, Save, Trash2, Play } from 'lucide-react';
-import { webUrl, type WebLink } from './links.ts';
+import { type WebLink } from './links.ts';
 import { validStep, move, templates, type Template, type StepKind } from './workflow.ts';
 import { symbols } from './Execution.tsx';
 
@@ -163,27 +164,15 @@ export default function Builder({
                       }
                     />
                   )}
-                  {!builtIn && step.kind === 'web' && (
-                    <>
-                      <input
-                        aria-label={'Web-Adresse für Schritt ' + (i + 1)}
-                        type="url"
-                        required
-                        placeholder="https://…"
-                        value={step.url ?? ''}
-                        onChange={(e) =>
-                          edit({
-                            steps: draft.steps.map((s, k) =>
-                              k === i ? { ...s, url: e.target.value } : s,
-                            ),
-                          })
-                        }
-                      />
-                      {!webUrl(step.url ?? '') && (
-                        <small className="warn">HTTPS-Link ohne Zugangsdaten eingeben.</small>
-                      )}
-                    </>
-                  )}
+                  <ActionFields
+                    step={step}
+                    suffix={' für Schritt ' + (i + 1)}
+                    change={
+                      builtIn
+                        ? undefined
+                        : (next) => edit({ steps: draft.steps.map((s, k) => (k === i ? next : s)) })
+                    }
+                  />{' '}
                 </div>
                 {!builtIn && (
                   <>

@@ -26,6 +26,12 @@ export const apps = {
     group: 'personal',
     preview: 'live',
   },
+  files: {
+    name: 'Dateien',
+    description: 'Sichere deine Notizen als Markdown oder Textdatei.',
+    group: 'personal',
+    preview: 'live',
+  },
   flowspace: {
     name: 'Flowspace',
     description: 'Plane eine Pause für eine manuelle Aufgabe ein.',
@@ -55,7 +61,31 @@ export type AppId = keyof typeof apps;
 export const appIds = Object.keys(apps) as AppId[];
 
 export const fields = {
+  pattern: {
+    label: 'Textvorlage',
+    placeholder: 'Agenda für {{titel}}',
+    initial: '# {{titel}}\n\n{{notizen}}',
+    error: 'Gib Text ein. Erlaubt sind {{titel}} und einmal {{notizen}}.',
+    hint: 'Nutze {{titel}} und {{notizen}}. Ohne {{notizen}} wird der Text angehängt.',
+    valid: (text: string) =>
+      !!text.trim() &&
+      !/\{\{|\}\}/.test(text.replaceAll('{{titel}}', '').replace('{{notizen}}', '')),
+  },
+  filename: {
+    label: 'Dateiname',
+    placeholder: 'Notizen.md',
+    initial: 'Notizen.md',
+    hint: 'Dateiname mit .md oder .txt, ohne Ordner.',
+    error: 'Einfachen Dateinamen mit .md oder .txt eingeben.',
+    valid: (text: string) =>
+      text.trim() === text &&
+      !!text.split('.')[0].trim() &&
+      /\.(md|txt)$/i.test(text) &&
+      !/[\p{Cc}\/\\:*?"<>|]/u.test(text) &&
+      !/^(con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³])\s*\./i.test(text),
+  },
   url: {
+    hint: 'Öffnet einen HTTPS-Link ohne gespeicherte Anmeldedaten.',
     label: 'Web-Adresse',
     placeholder: 'https://…',
     initial: '',
@@ -89,6 +119,27 @@ const definitions = {
       'Ergänze deine Notizen im Workspace. Sie bleiben für die nächsten Schritte erhalten.',
     context: 'personal',
     fields: [],
+  },
+  format: {
+    app: 'notes',
+    label: 'Textvorlage anwenden',
+    button: 'Vorschau übernehmen',
+    input: 'Vorlage, Titel und Notizen',
+    output: 'Formatierte Notizen',
+    description:
+      'Prüfe den neuen Text. Erst mit deiner Bestätigung wird er in die Notizen übernommen.',
+    context: 'personal',
+    fields: ['pattern'],
+  },
+  export: {
+    app: 'files',
+    label: 'Notizen exportieren',
+    button: 'Als Datei speichern',
+    input: 'Notizen und Dateiname',
+    output: 'Text- oder Markdown-Datei',
+    description: 'Speichert die aktuellen Notizen als neue Datei. Wähle den Speicherort im Dialog.',
+    context: 'personal',
+    fields: ['filename'],
   },
   manual: {
     app: 'flowspace',

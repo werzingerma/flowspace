@@ -83,3 +83,56 @@ test('rechecking Git never dispatches the current action or advances the cursor'
   assert.ok(Object.hasOwn(failure.changes, 'checked'));
   assert.equal(failure.changes.checked, undefined);
 });
+
+test('text templates render once without evaluating user content or dropping notes', async () => {
+  const run = personal(createStep('format'), '{{titel}} $& <b>HTML</b>');
+  run.title = '{{notizen}}';
+  const formatted = await executeStep(run);
+  assert.equal(formatted.status, 'done');
+  assert.equal(formatted.changes.notes, '# {{notizen}}\n\n{{titel}} $& <b>HTML</b>');
+  assert.equal(formatted.changes.cursor, 1);
+  const appended = await executeStep(
+    personal({ ...createStep('format'), pattern: 'Nächste Schritte für {{titel}}' }),
+  );
+  assert.equal(appended.status, 'done');
+  assert.equal(appended.changes.notes, 'Eine Notiz\n\nNächste Schritte für Wochenstart');
+});
+
+test('export uses the current notes, stays pending on cancel or error and reports browser downloads accurately', async () => {
+  const run = personal(createStep('export'));
+  for (const status of ['cancelled', 'download', 'saved'] as const) {
+    const result = await executeStep(
+      run,
+      {},
+      {
+        exportNotes: async (filename, notes) => {
+          assert.equal(filename, 'Notizen.md');
+          assert.equal(notes, run.notes);
+          return status;
+        },
+      },
+    );
+    if (status === 'cancelled') assert.deepEqual(result, { status });
+    else {
+      assert.equal(result.status, 'done');
+      assert.equal(result.changes.cursor, 1);
+      assert.match(
+        result.changes.events!.at(-1)!,
+        status === 'download' ? /Download angefordert/ : /Datei gespeichert/,
+      );
+    }
+  }
+  const denied = await executeStep(
+    run,
+    {},
+    {
+      exportNotes: async () => {
+        throw Error('Kein Zugriff');
+      },
+    },
+  );
+  assert.equal(denied.status, 'failed');
+  assert.equal(denied.changes.cursor, undefined);
+  assert.equal(run.cursor, 0);
+  assert.equal(run.events.length, 1);
+});
